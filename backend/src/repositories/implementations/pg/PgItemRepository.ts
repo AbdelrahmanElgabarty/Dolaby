@@ -1,4 +1,4 @@
-import { Item, NewItem, PhotoStatus } from '../../../domain/entities/Item';
+import { ColorTemperature, Item, NewItem, PhotoStatus } from '../../../domain/entities/Item';
 import { ItemStatus } from '../../../domain/enums/ItemStatus';
 import { IItemRepository, ItemFilter, ItemPatch } from '../../interfaces/IItemRepository';
 import { PgQueryable } from './PgClient';
@@ -24,6 +24,13 @@ interface ItemRow {
   thumbnail_url: string | null;
   photo_status: string;
   photo_error: string | null;
+  primary_hex: string | null;
+  secondary_hex: string | null;
+  color_temperature: string | null;
+  pattern: string | null;
+  fit: string | null;
+  formality: number | null;
+  style_vibe: string | null;
   status: string;
   created_at: string | Date;
 }
@@ -50,6 +57,13 @@ function mapItem(row: ItemRow): Item {
     thumbnailUrl: row.thumbnail_url ?? undefined,
     photoStatus: (row.photo_status as PhotoStatus) ?? 'none',
     photoError: row.photo_error ?? undefined,
+    primaryHex: row.primary_hex ?? undefined,
+    secondaryHex: row.secondary_hex ?? undefined,
+    colorTemperature: (row.color_temperature as ColorTemperature) ?? undefined,
+    pattern: row.pattern ?? undefined,
+    fit: row.fit ?? undefined,
+    formality: row.formality !== null && row.formality !== undefined ? Number(row.formality) : undefined,
+    styleVibe: row.style_vibe ?? undefined,
     status: row.status as ItemStatus,
     createdAt: new Date(row.created_at),
   };
@@ -74,6 +88,13 @@ const PATCH_COLUMNS: Record<keyof ItemPatch, string> = {
   thumbnailUrl: 'thumbnail_url',
   photoStatus: 'photo_status',
   photoError: 'photo_error',
+  primaryHex: 'primary_hex',
+  secondaryHex: 'secondary_hex',
+  colorTemperature: 'color_temperature',
+  pattern: 'pattern',
+  fit: 'fit',
+  formality: 'formality',
+  styleVibe: 'style_vibe',
 };
 
 export class PgItemRepository implements IItemRepository {

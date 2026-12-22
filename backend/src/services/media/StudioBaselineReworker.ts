@@ -1,5 +1,6 @@
 import sharp from 'sharp';
-import { IPhotoReworker, ReworkResult } from './IPhotoReworker';
+import { IPhotoReworker, PhotoTags, ReworkResult } from './IPhotoReworker';
+import { extractPaletteFromImage } from './paletteExtractor';
 
 const CANVAS_SIZE = 1024;
 const INNER_MAX_SIZE = 860;
@@ -196,6 +197,14 @@ export async function renderStudioCanvas(input: Buffer, runCutout: boolean): Pro
 export class StudioBaselineReworker implements IPhotoReworker {
   async rework(input: Buffer, _contentType: string): Promise<ReworkResult> {
     const { flatLayBuffer, thumbnailBuffer } = await renderStudioCanvas(input, true);
+    const palette = await extractPaletteFromImage(flatLayBuffer).catch(() => null);
+    const tags: PhotoTags = palette
+      ? {
+          primaryHex: palette.primaryHex,
+          secondaryHex: palette.secondaryHex,
+          colorTemperature: palette.colorTemperature,
+        }
+      : {};
     return {
       flatLayBuffer,
       flatLayContentType: 'image/webp',
@@ -203,7 +212,7 @@ export class StudioBaselineReworker implements IPhotoReworker {
       thumbnailBuffer,
       thumbnailContentType: 'image/webp',
       thumbnailExtension: 'webp',
-      tags: {},
+      tags,
       source: 'studio-fallback',
     };
   }

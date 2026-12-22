@@ -14,7 +14,7 @@ export async function registerAndLogin(
   app: Express,
   email = `user${++counter}@example.com`
 ): Promise<TestUser> {
-  const password = 'password123';
+  const password = 'Password123';
 
   const registered = await request(app).post('/auth/register').send({ email, password });
   if (registered.status !== 201) {

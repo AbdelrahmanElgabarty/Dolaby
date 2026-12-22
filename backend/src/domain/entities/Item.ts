@@ -1,6 +1,7 @@
 import { ItemStatus } from '../enums/ItemStatus';
 
 export type PhotoStatus = 'none' | 'processing' | 'ready' | 'failed';
+export type ColorTemperature = 'warm' | 'cool' | 'neutral';
 
 export interface Item {
   id: number;
@@ -23,6 +24,13 @@ export interface Item {
   thumbnailUrl?: string;
   photoStatus?: PhotoStatus;
   photoError?: string;
+  primaryHex?: string;
+  secondaryHex?: string;
+  colorTemperature?: ColorTemperature;
+  pattern?: string;
+  fit?: string;
+  formality?: number;
+  styleVibe?: string;
   status: ItemStatus;
   createdAt: Date;
 }

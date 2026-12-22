@@ -1,4 +1,4 @@
-import { Item, NewItem, PhotoStatus } from '../../domain/entities/Item';
+import { ColorTemperature, Item, NewItem, PhotoStatus } from '../../domain/entities/Item';
 import { ItemStatus } from '../../domain/enums/ItemStatus';//added
 
 export interface ItemFilter {
@@ -30,6 +30,13 @@ export interface ItemPatch {
   thumbnailUrl?: string | null;
   photoStatus?: PhotoStatus;
   photoError?: string | null;
+  primaryHex?: string | null;
+  secondaryHex?: string | null;
+  colorTemperature?: ColorTemperature | null;
+  pattern?: string | null;
+  fit?: string | null;
+  formality?: number | null;
+  styleVibe?: string | null;
 }
 
 // Services depend on this interface, never on a concrete class (Dependency Inversion).

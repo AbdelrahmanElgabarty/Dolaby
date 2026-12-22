@@ -1,9 +1,18 @@
+import { ColorTemperature } from '../../domain/entities/Item';
+
 export interface PhotoTags {
   category?: string;
   subCategory?: string;
   color?: string;
   fabric?: string;
   season?: string;
+  primaryHex?: string;
+  secondaryHex?: string;
+  colorTemperature?: ColorTemperature;
+  pattern?: string;
+  fit?: string;
+  formality?: number;
+  styleVibe?: string;
 }
 
 export interface ReworkResult {

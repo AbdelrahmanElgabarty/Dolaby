@@ -32,6 +32,28 @@ function buildTagPatch(item: Item, tags: PhotoTags): ItemPatch {
   if (canEditLaundryLocked && isPlaceholder(item.fabric) && tags.fabric) {
     patch.fabric = tags.fabric;
   }
+  // Visual palette & AI style attributes always refresh from the latest analyzed photo.
+  if (tags.primaryHex) {
+    patch.primaryHex = tags.primaryHex;
+  }
+  if (tags.secondaryHex) {
+    patch.secondaryHex = tags.secondaryHex;
+  }
+  if (tags.colorTemperature) {
+    patch.colorTemperature = tags.colorTemperature;
+  }
+  if (tags.pattern) {
+    patch.pattern = tags.pattern;
+  }
+  if (tags.fit) {
+    patch.fit = tags.fit;
+  }
+  if (typeof tags.formality === 'number') {
+    patch.formality = tags.formality;
+  }
+  if (tags.styleVibe) {
+    patch.styleVibe = tags.styleVibe;
+  }
   return patch;
 }
 

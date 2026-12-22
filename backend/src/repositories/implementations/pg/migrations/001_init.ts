@@ -183,6 +183,18 @@ export const PG_MIGRATIONS: PgMigration[] = [
       );
     `,
   },
+  {
+    id: '004_visual_profile',
+    sql: `
+      ALTER TABLE items ADD COLUMN primary_hex TEXT;
+      ALTER TABLE items ADD COLUMN secondary_hex TEXT;
+      ALTER TABLE items ADD COLUMN color_temperature TEXT;
+      ALTER TABLE items ADD COLUMN pattern TEXT;
+      ALTER TABLE items ADD COLUMN fit TEXT;
+      ALTER TABLE items ADD COLUMN formality INTEGER;
+      ALTER TABLE items ADD COLUMN style_vibe TEXT;
+    `,
+  },
 ];
 
 export async function runPgMigrations(db: PgQueryable): Promise<void> {

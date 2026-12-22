@@ -1,4 +1,5 @@
 import { IPhotoReworker, PhotoTags, ReworkResult } from './IPhotoReworker';
+import { extractPaletteFromImage } from './paletteExtractor';
 import { renderStudioCanvas, StudioBaselineReworker } from './StudioBaselineReworker';
 
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -49,10 +50,26 @@ function parseTagsJson(rawText: string): PhotoTags {
     .trim();
   const parsed = JSON.parse(cleaned) as Record<string, unknown>;
   const tags: PhotoTags = {};
-  const fields: Array<keyof PhotoTags> = ['category', 'subCategory', 'color', 'fabric', 'season'];
+  const fields: Array<'category' | 'subCategory' | 'color' | 'fabric' | 'season' | 'pattern' | 'fit' | 'styleVibe'> = [
+    'category',
+    'subCategory',
+    'color',
+    'fabric',
+    'season',
+    'pattern',
+    'fit',
+    'styleVibe',
+  ];
   for (const field of fields) {
     const val = sanitizeTag(parsed[field]);
-    if (val) tags[field] = val;
+    if (val) tags[field] = val.toLowerCase();
+  }
+  const rawFormality = parsed.formality;
+  if (typeof rawFormality === 'number' && Number.isFinite(rawFormality)) {
+    const rounded = Math.round(rawFormality);
+    if (rounded >= 1 && rounded <= 5) {
+      tags.formality = rounded;
+    }
   }
   return tags;
 }
@@ -130,6 +147,7 @@ export class GeminiPhotoReworker implements IPhotoReworker {
         const aiImage = await this.generateFlatLay(base64Input, contentType);
         if (aiImage) {
           const { flatLayBuffer, thumbnailBuffer } = await renderStudioCanvas(aiImage, false);
+          const palette = await extractPaletteFromImage(flatLayBuffer).catch(() => null);
           return {
             flatLayBuffer,
             flatLayContentType: 'image/webp',
@@ -137,7 +155,16 @@ export class GeminiPhotoReworker implements IPhotoReworker {
             thumbnailBuffer,
             thumbnailContentType: 'image/webp',
             thumbnailExtension: 'webp',
-            tags,
+            tags: {
+              ...tags,
+              ...(palette
+                ? {
+                    primaryHex: palette.primaryHex,
+                    secondaryHex: palette.secondaryHex,
+                    colorTemperature: palette.colorTemperature,
+                  }
+                : {}),
+            },
             source: 'gemini',
           };
         }
@@ -155,7 +182,10 @@ export class GeminiPhotoReworker implements IPhotoReworker {
     const base = await this.baseline.rework(input, contentType);
     return {
       ...base,
-      tags,
+      tags: {
+        ...tags,
+        ...base.tags,
+      },
       source: 'studio-fallback',
       fallbackReason,
     };
@@ -199,11 +229,15 @@ export class GeminiPhotoReworker implements IPhotoReworker {
             {
               text:
                 'Identify the primary clothing item in this photo. Return ONLY a JSON object with keys: ' +
-                'category (e.g. top, bottom, full, outerwear, shoes, accessory), ' +
+                'category (one of: top, bottom, full, outerwear, shoes, accessory), ' +
                 'subCategory (e.g. button-down, jeans, sneaker), ' +
                 'color (primary color word), ' +
                 'fabric (e.g. cotton, linen, wool, denim, silk, leather, synthetic), ' +
-                'season (Spring, Summer, Fall, Winter, or All Season).',
+                'season (Spring, Summer, Fall, Winter, or All Season), ' +
+                'pattern (one of: solid, striped, plaid, floral, graphic, textured, other), ' +
+                'fit (one of: slim, straight, regular, relaxed, wide, oversized, cropped), ' +
+                'formality (integer 1 to 5 where 1=gym/lounge, 2=casual, 3=smart-casual, 4=work/business, 5=formal), ' +
+                'styleVibe (one of: minimal, streetwear, smart-casual, classic, formal, sport).',
             },
             {
               inlineData: {
@@ -231,9 +265,12 @@ export class GeminiPhotoReworker implements IPhotoReworker {
           parts: [
             {
               text:
-                'Rework this garment photo into a clean, neatly ironed, wrinkle-free top-down flat-lay ' +
-                'product photo centered on a solid warm off-white (#F4F3EF) studio background. ' +
-                'Remove hangers, hands, clutter, and harsh shadows while preserving the exact garment color, texture, and details.',
+                'Transform this garment photo into an editorial luxury e-commerce flat-lay product photograph (Zara / COS style). ' +
+                'Lay the garment completely flat, symmetrically aligned, neatly pressed, and wrinkle-free, centered with even margin ' +
+                'on a solid seamless warm off-white (#F4F3EF) studio background. ' +
+                'Use soft, diffused overhead studio lighting with no harsh shadows. ' +
+                'Remove hangers, hands, body parts, clips, and background clutter. ' +
+                'Faithfully preserve the exact garment fabric wash, true color, stitching, seams, buttons, zippers, pockets, logos, and proportions.',
             },
             {
               inlineData: {
