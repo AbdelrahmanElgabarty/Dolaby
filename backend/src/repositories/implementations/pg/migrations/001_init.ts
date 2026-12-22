@@ -159,6 +159,30 @@ export const PG_MIGRATIONS: PgMigration[] = [
       ALTER TABLE photo_jobs ADD COLUMN next_attempt_at TIMESTAMPTZ;
     `,
   },
+  {
+    id: '003_passkeys',
+    sql: `
+      CREATE TABLE IF NOT EXISTS passkeys (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        credential_id TEXT NOT NULL UNIQUE,
+        public_key TEXT NOT NULL,
+        counter INTEGER NOT NULL DEFAULT 0,
+        transports TEXT,
+        device_name TEXT NOT NULL DEFAULT 'Phone / Device',
+        created_at TIMESTAMPTZ NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_passkeys_user ON passkeys (user_id);
+
+      CREATE TABLE IF NOT EXISTS webauthn_challenges (
+        id TEXT PRIMARY KEY,
+        challenge TEXT NOT NULL,
+        user_id INTEGER,
+        purpose TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL
+      );
+    `,
+  },
 ];
 
 export async function runPgMigrations(db: PgQueryable): Promise<void> {

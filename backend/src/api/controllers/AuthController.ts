@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { ValidationError } from '../../domain/errors/AppError';
 import { AccountChanges, AuthService, REFRESH_TTL_MS } from '../../services/auth/AuthService';
+import { PasskeyService } from '../../services/auth/PasskeyService';
 import { currentUserId } from '../middleware/authenticate';
 
 // Reads email and password from a request body and rejects anything that is not text.
@@ -61,8 +62,26 @@ function clearRefreshCookie(res: Response): void {
   res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions());
 }
 
+function rpContextFrom(req: Request): { rpID: string; expectedOrigin: string } {
+  const host = req.hostname;
+  const proto =
+    req.headers['x-forwarded-proto'] === 'https' || req.secure || process.env.NODE_ENV === 'production'
+      ? 'https'
+      : 'http';
+  const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
+  const portSuffix =
+    req.headers.host && req.headers.host.includes(':') && host === 'localhost'
+      ? `:${req.headers.host.split(':')[1]}`
+      : '';
+  const expectedOrigin = originHeader || `${proto}://${host}${portSuffix}`;
+  return { rpID: host, expectedOrigin };
+}
+
 export class AuthController {
-  constructor(private readonly service: AuthService) {}
+  constructor(
+    private readonly service: AuthService,
+    private readonly passkeys?: PasskeyService
+  ) {}
 
   register = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -138,6 +157,95 @@ export class AuthController {
       await this.service.logout(raw);
       clearRefreshCookie(res);
       res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  private requirePasskeys(): PasskeyService {
+    if (!this.passkeys) {
+      throw new ValidationError('Passkeys are not configured');
+    }
+    return this.passkeys;
+  }
+
+  listPasskeys = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      res.json(await this.requirePasskeys().listForUser(currentUserId(req)));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  deletePasskey = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        throw new ValidationError('Invalid passkey id');
+      }
+      await this.requirePasskeys().deleteForUser(currentUserId(req), id);
+      res.json({ id });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  passkeyRegisterOptions = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { rpID } = rpContextFrom(req);
+      res.json(await this.requirePasskeys().startRegistration(currentUserId(req), rpID));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  passkeyRegisterVerify = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { rpID, expectedOrigin } = rpContextFrom(req);
+      const { challengeId, response, deviceName } = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof challengeId !== 'string' || !response || typeof response !== 'object') {
+        throw new ValidationError('Challenge ID and passkey response are required');
+      }
+      const created = await this.requirePasskeys().finishRegistration(
+        currentUserId(req),
+        challengeId,
+        response as Parameters<PasskeyService['finishRegistration']>[2],
+        typeof deviceName === 'string' ? deviceName : 'This device',
+        expectedOrigin,
+        rpID
+      );
+      res.status(201).json(created);
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  passkeyLoginOptions = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { rpID } = rpContextFrom(req);
+      res.json(await this.requirePasskeys().startAuthentication(rpID));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  passkeyLoginVerify = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { rpID, expectedOrigin } = rpContextFrom(req);
+      const { challengeId, response } = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof challengeId !== 'string' || !response || typeof response !== 'object') {
+        throw new ValidationError('Challenge ID and passkey response are required');
+      }
+      const result = await this.requirePasskeys().finishAuthentication(
+        challengeId,
+        response as Parameters<PasskeyService['finishAuthentication']>[1],
+        expectedOrigin,
+        rpID
+      );
+      if (result.refreshToken) {
+        setRefreshCookie(res, result.refreshToken);
+      }
+      res.json({ token: result.token, user: result.user });
     } catch (err) {
       next(err);
     }

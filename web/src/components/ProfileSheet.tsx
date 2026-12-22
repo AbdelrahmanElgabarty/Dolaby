@@ -1,11 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Drawer } from 'vaul';
-import { Check, Cloud, Eye, EyeOff, Globe, Loader2, LogOut, Monitor, Moon, RefreshCw, Sun, X } from 'lucide-react';
+import { Check, Cloud, Eye, EyeOff, Fingerprint, Globe, Loader2, LogOut, Monitor, Moon, RefreshCw, Sun, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { cn } from '../lib/cn';
 import { ApiError } from '../lib/api';
+import {
+  deletePasskey,
+  detectDeviceLabel,
+  isPasskeySupported,
+  listPasskeys,
+  registerDevicePasskey,
+  type PasskeySummary,
+} from '../lib/passkeys';
 import { useAuthStore } from '../store/useAuthStore';
 import { useUiStore } from '../store/useUiStore';
 import { useWardrobeStore } from '../store/useWardrobeStore';
@@ -36,6 +44,8 @@ export function ProfileSheet() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [passkeys, setPasskeys] = useState<PasskeySummary[]>([]);
+  const [addingPasskey, setAddingPasskey] = useState(false);
 
   useEffect(() => {
     if (profileOpen) {
@@ -46,6 +56,10 @@ export function ProfileSheet() {
       setShowNewPassword(false);
       setShowCurrentPassword(false);
       setEditing(false);
+      const token = useAuthStore.getState().accessToken;
+      if (token && isPasskeySupported()) {
+        void listPasskeys(token).then(setPasskeys).catch(() => setPasskeys([]));
+      }
     }
   }, [profileOpen, account, user]);
 
@@ -279,6 +293,95 @@ export function ProfileSheet() {
             </button>
           </div>
         </div>
+
+        {isPasskeySupported() && (
+          <div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Fingerprint className="h-4 w-4 text-[var(--accent-primary)]" />
+                <div>
+                  <p className="text-[13px] font-semibold text-[var(--ink-primary)]">
+                    {lang === 'ar-EG'
+                      ? 'الدخول بالبصمة / Face ID'
+                      : lang === 'ar'
+                        ? 'مفاتيح المرور (Face ID / البصمة)'
+                        : 'Biometric Passkeys'}
+                  </p>
+                  <p className="text-[11px] text-[var(--ink-secondary)]">
+                    {lang === 'ar-EG'
+                      ? 'ادخل من غير ما تكتب الباسورد تاني'
+                      : lang === 'ar'
+                        ? 'ادخل سريعاً بدون كتابة كلمة المرور'
+                        : 'Sign in faster without typing your password'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={addingPasskey || !isOnline}
+                onClick={async () => {
+                  const token = useAuthStore.getState().accessToken;
+                  if (!token) return;
+                  setAddingPasskey(true);
+                  try {
+                    const created = await registerDevicePasskey(token, detectDeviceLabel());
+                    setPasskeys((prev) => [created, ...prev]);
+                    toast.success(
+                      lang === 'ar-EG'
+                        ? 'تمام، البصمة اتفعلت على الجهاز ده!'
+                        : lang === 'ar'
+                          ? 'تم تفعيل مفتاح المرور على هذا الجهاز'
+                          : 'Passkey enabled on this device'
+                    );
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : t('error.generic'));
+                  } finally {
+                    setAddingPasskey(false);
+                  }
+                }}
+                className="shrink-0 rounded-full bg-[var(--accent-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
+              >
+                {addingPasskey
+                  ? '…'
+                  : lang === 'ar-EG'
+                    ? 'فعّل'
+                    : lang === 'ar'
+                      ? 'تفعيل'
+                      : 'Add'}
+              </button>
+            </div>
+
+            {passkeys.length > 0 && (
+              <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2">
+                {passkeys.map((pk) => (
+                  <div
+                    key={pk.id}
+                    className="flex items-center justify-between rounded-xl bg-[var(--bg-surface)] px-3 py-2 text-[12px]"
+                  >
+                    <span className="font-medium text-[var(--ink-primary)]">{pk.deviceName}</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const token = useAuthStore.getState().accessToken;
+                        if (!token) return;
+                        try {
+                          await deletePasskey(token, pk.id);
+                          setPasskeys((prev) => prev.filter((p) => p.id !== pk.id));
+                        } catch {
+                          toast.error(t('error.generic'));
+                        }
+                      }}
+                      aria-label="Remove passkey"
+                      className="text-[var(--ink-tertiary)] hover:text-[var(--accent-danger)]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
           <div className="flex items-center gap-2.5">

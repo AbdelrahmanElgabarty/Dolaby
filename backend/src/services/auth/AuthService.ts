@@ -108,6 +108,15 @@ export class AuthService {
     if (!user || !passwordMatches) {
       throw new UnauthorizedError('Invalid email or password');
     }
+    return this.issueSessionForUser(user);
+  }
+
+  async issueSessionForUserId(userId: number): Promise<LoginResult> {
+    const user = await this.requireUser(userId);
+    return this.issueSessionForUser(user);
+  }
+
+  private async issueSessionForUser(user: User): Promise<LoginResult> {
     let refreshToken: string | undefined;
     if (this.refreshTokens) {
       refreshToken = crypto.randomBytes(48).toString('hex');

@@ -17,6 +17,7 @@ import { initUserSchema } from '../../repositories/implementations/sqlite/userSc
 import { IUserRepository } from '../../repositories/interfaces/IUserRepository';
 import { AttemptLimiter } from './AttemptLimiter';
 import { AuthService } from './AuthService';
+import { PasskeyService } from './PasskeyService';
 import { PasswordHasher } from './PasswordHasher';
 import { TokenService } from './TokenService';
 
@@ -60,17 +61,19 @@ export function createAuthModule({
   accessTtlSeconds = 900,
 }: AuthModuleOptions): AuthModule {
   const tokens = new TokenService(secret, accessTtlSeconds);
+  const userRepo = createUserRepository(db, pg);
   const service = new AuthService(
-    createUserRepository(db, pg),
+    userRepo,
     new PasswordHasher(hashRounds),
     tokens,
     new AttemptLimiter(clock),
     createRefreshTokenRepository(pg),
     clock
   );
+  const passkeys = new PasskeyService(pg, userRepo, service, clock);
   const requireToken = authenticate(tokens);
   return {
-    router: authRoutes(new AuthController(service), requireToken),
+    router: authRoutes(new AuthController(service, passkeys), requireToken),
     authenticate: requireToken,
   };
 }

@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Camera, Eye, EyeOff, Layers, Loader2, Moon, ShieldCheck, Sun, TrendingUp } from 'lucide-react';
+import { ArrowRight, Camera, Eye, EyeOff, Fingerprint, Layers, Loader2, Moon, ShieldCheck, Sun, TrendingUp } from 'lucide-react';
 import { motion } from 'motion/react';
 import { BrandMark } from './BrandMark';
 import { useAuthStore } from '../store/useAuthStore';
 import { LANG_FULL_LABELS } from '../lib/i18n';
+import { isPasskeySupported, signInWithPasskey } from '../lib/passkeys';
 import { useUiStore } from '../store/useUiStore';
 import { ApiError } from '../lib/api';
 
@@ -288,6 +289,46 @@ export function AuthScreen() {
               </>
             )}
           </button>
+
+          {mode === 'login' && isPasskeySupported() && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={async () => {
+                setError(null);
+                setSubmitting(true);
+                try {
+                  const auth = await signInWithPasskey();
+                  useAuthStore.setState({
+                    status: 'authenticated',
+                    user: auth.user,
+                    accessToken: auth.token,
+                  });
+                  void useAuthStore.getState().loadAccount();
+                } catch (err) {
+                  setError(
+                    err instanceof Error
+                      ? err.message
+                      : lang === 'ar-EG'
+                        ? 'مقدرناش نتحقق من البصمة.'
+                        : 'Biometric sign-in was cancelled or failed.'
+                  );
+                } finally {
+                  setSubmitting(false);
+                }
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-3 text-[14px] font-semibold text-[var(--ink-primary)] transition hover:bg-[var(--bg-muted)] active:scale-[0.98] disabled:opacity-60"
+            >
+              <Fingerprint className="h-[18px] w-[18px] text-[var(--accent-primary)]" />
+              <span>
+                {lang === 'ar-EG'
+                  ? 'ادخل بالبصمة / Face ID'
+                  : lang === 'ar'
+                    ? 'الدخول بالبصمة / Face ID'
+                    : 'Sign in with Face ID / Fingerprint'}
+              </span>
+            </button>
+          )}
 
           <div className="pt-1 text-center">
             <button
