@@ -368,7 +368,7 @@ export const EN = {
   'exit.stay': 'Stay',
   'exit.leave': 'Exit',
   'pwa.updateTitle': 'Update ready',
-  'pwa.updateAction': 'Refresh',
+  'pwa.updateAction': 'Update',
 } as const;
 
 export type TranslationKey = keyof typeof EN;
