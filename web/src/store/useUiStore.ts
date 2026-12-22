@@ -27,12 +27,26 @@ interface UiState {
   t: (key: TranslationKey, params?: Record<string, string | number>) => string;
 }
 
+const TAB_STORAGE_KEY = 'dolaby:activeTab';
+
+function readStoredTab(): AppTab {
+  if (typeof window === 'undefined') return 'studio';
+  try {
+    const raw = window.sessionStorage.getItem(TAB_STORAGE_KEY);
+    if (raw === 'studio' || raw === 'closet' || raw === 'insights') return raw;
+  } catch {
+    // Ignore storage access errors in private browsing.
+  }
+  return 'studio';
+}
+
+const initialTab = readStoredTab();
 const initialLang = typeof window !== 'undefined' ? readStoredLang() : 'en';
 const initialTheme = typeof window !== 'undefined' ? readStoredTheme() : 'system';
 const initialResolved = typeof window !== 'undefined' ? resolveTheme(initialTheme) : 'light';
 
 export const useUiStore = create<UiState>((set, get) => ({
-  activeTab: 'studio',
+  activeTab: initialTab,
   snapOpen: false,
   selectedItemId: null,
   profileOpen: false,
@@ -43,11 +57,17 @@ export const useUiStore = create<UiState>((set, get) => ({
   isSyncing: false,
   lastSyncedAt: null,
 
-  setActiveTab: (activeTab) =>
+  setActiveTab: (activeTab) => {
+    try {
+      window.sessionStorage.setItem(TAB_STORAGE_KEY, activeTab);
+    } catch {
+      // Ignore storage access errors.
+    }
     set((state) => ({
       activeTab,
       selectedItemId: state.activeTab !== activeTab ? null : state.selectedItemId,
-    })),
+    }));
+  },
   setSnapOpen: (snapOpen) => set({ snapOpen }),
   openItem: (selectedItemId) => set({ selectedItemId }),
   setProfileOpen: (profileOpen) => set({ profileOpen }),

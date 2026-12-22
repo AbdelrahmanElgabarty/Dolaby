@@ -62,6 +62,8 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overscroll-behavior-y: none;
+    overflow-x: clip;
+    touch-action: manipulation;
     color-scheme: light;
   }
 
@@ -78,9 +80,10 @@
   body {
     margin: 0;
     min-height: 100dvh;
+    width: 100%;
+    overflow-x: clip;
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
-    transition: background-color 220ms ease, color 220ms ease;
     -webkit-tap-highlight-color: transparent;
   }
 

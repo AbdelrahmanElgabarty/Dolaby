@@ -362,6 +362,10 @@ export const EN = {
   // Errors
   'error.generic': 'Something went wrong. Please try again.',
   'error.offline': 'No connection right now.',
+  'exit.title': 'Exit Dolaby?',
+  'exit.desc': 'Are you sure you want to leave the app?',
+  'exit.stay': 'Stay',
+  'exit.leave': 'Exit',
 } as const;
 
 export type TranslationKey = keyof typeof EN;
@@ -687,6 +691,10 @@ export const AR: Record<TranslationKey, string> = {
   // Errors
   'error.generic': 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
   'error.offline': 'لا يوجد اتصال بالإنترنت حالياً.',
+  'exit.title': 'الخروج من دولابي؟',
+  'exit.desc': 'هل أنت متأكد أنك تريد إغلاق التطبيق؟',
+  'exit.stay': 'البقاء',
+  'exit.leave': 'خروج',
 };
 
 export const AR_EG: Record<TranslationKey, string> = {
@@ -1010,6 +1018,10 @@ export const AR_EG: Record<TranslationKey, string> = {
   // Errors
   'error.generic': 'حصلت مشكلة، جرّب تاني كده.',
   'error.offline': 'مفيش نت دلوقتي.',
+  'exit.title': 'تقفل دولابي؟',
+  'exit.desc': 'متأكد إنك عايز تخرج من التطبيق؟',
+  'exit.stay': 'خلّيني',
+  'exit.leave': 'اخرج',
 };
 
 const DICTIONARIES: Record<Language, Record<TranslationKey, string>> = {
