@@ -160,4 +160,30 @@ describe('one user cannot reach another user’s data', () => {
     // Even the correct password is temporarily locked out after 5 failures.
     await request(app).post('/auth/login').send({ email, password }).expect(429);
   });
+
+  it('F4: REDRAW_ALLOWLIST_EMAILS restricts the redraw queue to allow-listed accounts', async () => {
+    const prevKey = process.env.REDRAW_KEY;
+    const prevAllow = process.env.REDRAW_ALLOWLIST_EMAILS;
+    process.env.REDRAW_KEY = 'k'.repeat(40);
+    process.env.REDRAW_ALLOWLIST_EMAILS = 'owner@example.test';
+    try {
+      const { app, intruder, worker, id } = await setup();
+      const intruderItem = (await intruder.post('/items').send(shirt).expect(201)).body.id as number;
+      await intruder.post(`/items/${intruderItem}/photo`).attach('photo', await picture(), 'b.png').expect(202);
+      await worker.trigger();
+
+      const res = await request(app)
+        .get('/redraw')
+        .set('Authorization', `Bearer ${process.env.REDRAW_KEY}`)
+        .expect(200);
+      const ids = (res.body.items as Array<{ id: number }>).map((item) => item.id);
+      expect(ids).toContain(id);
+      expect(ids).not.toContain(intruderItem);
+    } finally {
+      if (prevKey === undefined) delete process.env.REDRAW_KEY;
+      else process.env.REDRAW_KEY = prevKey;
+      if (prevAllow === undefined) delete process.env.REDRAW_ALLOWLIST_EMAILS;
+      else process.env.REDRAW_ALLOWLIST_EMAILS = prevAllow;
+    }
+  });
 });

@@ -214,7 +214,25 @@ export function createApp(options: CreateAppOptions = {}) {
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
   // Picture handoff for the batch redraw. It has its own key, so it sits before user logins.
   if ('findAwaitingRedraw' in itemRepo) {
-    app.use('/redraw', redrawRoutes(new RedrawService(itemRepo, itemRepo, media.storage, media.jobRepo)));
+    const allowlistRaw = process.env.REDRAW_ALLOWLIST_EMAILS?.trim() ?? '';
+    const allowlist = allowlistRaw
+      ? new Set(
+          allowlistRaw
+            .split(',')
+            .map((e) => e.trim().toLowerCase())
+            .filter(Boolean)
+        )
+      : null;
+    const isUserAllowed = allowlist
+      ? async (userId: number) => {
+          const user = await auth.userRepo.findById(userId);
+          return user !== null && allowlist.has(user.email.trim().toLowerCase());
+        }
+      : undefined;
+    app.use(
+      '/redraw',
+      redrawRoutes(new RedrawService(itemRepo, itemRepo, media.storage, media.jobRepo, isUserAllowed))
+    );
   }
   app.use(auth.authenticate);
 

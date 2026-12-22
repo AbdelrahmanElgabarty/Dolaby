@@ -19,13 +19,19 @@ export class RedrawService {
     private readonly items: IItemRepository,
     private readonly queue: IRedrawQueue,
     private readonly storage: IImageStorage,
-    private readonly jobs: IPhotoJobRepository
+    private readonly jobs: IPhotoJobRepository,
+    private readonly isUserAllowed?: (userId: number) => Promise<boolean>
   ) {}
 
   async pending(limit = 10): Promise<RedrawTask[]> {
     const items = await this.queue.findAwaitingRedraw(limit);
+    const allowed: Item[] = [];
+    for (const item of items) {
+      if (this.isUserAllowed && !(await this.isUserAllowed(item.userId))) continue;
+      allowed.push(item);
+    }
     // The answer is read by an AI agent, so no user-typed text and no address outside the item's own folder.
-    return items
+    return allowed
       .filter((i) => this.storage.keyFromUrl(i.originalPhotoUrl!)?.startsWith(`users/${i.userId}/items/${i.id}/`))
       .map((i) => ({ id: i.id, photo: i.originalPhotoUrl! }));
   }
@@ -60,6 +66,9 @@ export class RedrawService {
   private async ready(itemId: number): Promise<Item> {
     const item = await this.items.findById(itemId);
     if (!item) throw new NotFoundError(`Item with ID ${itemId} not found`);
+    if (this.isUserAllowed && !(await this.isUserAllowed(item.userId))) {
+      throw new NotFoundError(`Item with ID ${itemId} not found`);
+    }
     if (item.photoStatus !== 'ready' || !item.originalPhotoUrl) {
       throw new AppError(409, 'This item has no finished photo');
     }

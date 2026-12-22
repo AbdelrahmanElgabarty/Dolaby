@@ -34,6 +34,7 @@ export interface AuthModuleOptions {
 export interface AuthModule {
   router: Router; // the /auth routes; register and login are public, /me checks the token itself
   authenticate: RequestHandler; // goes in front of every protected router
+  userRepo: IUserRepository;
 }
 
 // Postgres > SQLite > InMemory.
@@ -78,5 +79,6 @@ export function createAuthModule({
   return {
     router: authRoutes(new AuthController(service, passkeys), requireToken),
     authenticate: requireToken,
+    userRepo,
   };
 }
