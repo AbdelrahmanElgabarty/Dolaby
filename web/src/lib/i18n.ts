@@ -59,10 +59,11 @@ export const EN = {
   'common.today': 'Today',
   'common.currency': '${value}',
 
-  // Nav dock
+  // Nav dock & desktop rail
   'nav.studio': 'Studio',
   'nav.closet': 'Closet',
   'nav.snap': 'Snap',
+  'nav.addSnap': 'Add / Snap',
   'nav.insights': 'Insights',
   'nav.profile': 'Profile',
 
@@ -124,6 +125,9 @@ export const EN = {
   'studio.wearSuggestion': 'Wear',
   'studio.savedOutfitsTitle': 'Saved Outfits',
   'studio.savedOutfitsEmpty': 'Save any combination from the canvas to revisit it in one tap.',
+  'studio.pickerTitle': 'Quick Slot Picker',
+  'studio.pickerSubtitle': 'Click any piece to swap it directly onto the canvas.',
+  'studio.emptySlot': 'Choose {slot}',
   'studio.outfitNameLabel': 'Outfit name',
   'studio.outfitNamePlaceholder': 'e.g. Crisp Monday Office',
   'studio.outfitSaved': 'Outfit saved to your studio',
@@ -150,6 +154,8 @@ export const EN = {
   'closet.filterAccessories': 'Accessories',
   'closet.processingBadge': 'Flat-lay…',
   'closet.photoFailed': 'Photo retry',
+  'closet.inspectorTitle': 'Piece Inspector',
+  'closet.inspectorHint': 'Select any garment to inspect details, toggle flat-lay, or edit.',
 
   // Item Detail Sheet
   'item.flatLay': 'Flat-Lay',
@@ -203,6 +209,18 @@ export const EN = {
   'snap.pricePlaceholder': 'Price (optional)',
   'snap.privacyNote': 'Location & camera metadata are removed on your phone before upload.',
   'snap.offlineError': 'You are offline. Connect to upload new garments.',
+  'snap.dropzoneTitle': 'Drop garment photos here',
+  'snap.dropzoneActive': 'Release to optimize & upload',
+  'snap.dropzoneFormats': 'JPEG, PNG, or WebP · Batch upload supported',
+  'snap.chooseFiles': 'Choose Files',
+  'snap.addMore': 'Add more photos',
+  'snap.unsupportedFile': 'Some files were skipped (use JPEG, PNG, or WebP).',
+  'snap.queueTitle': 'Batch Queue ({count})',
+  'snap.stageOptimizing': 'Optimizing',
+  'snap.stageUploading': 'Uploading',
+  'snap.stageTagging': 'Tagging',
+  'snap.stageReady': 'Ready',
+  'snap.stageFailed': 'Review',
 
   // Insights
   'insights.title': 'Insights',
@@ -360,10 +378,11 @@ export const AR: Record<TranslationKey, string> = {
   'common.today': 'اليوم',
   'common.currency': '{value} $',
 
-  // Nav dock
+  // Nav dock & desktop rail
   'nav.studio': 'الاستوديو',
   'nav.closet': 'الخزانة',
   'nav.snap': 'تصوير',
+  'nav.addSnap': 'إضافة / تصوير',
   'nav.insights': 'التحليلات',
   'nav.profile': 'حسابي',
 
@@ -425,6 +444,9 @@ export const AR: Record<TranslationKey, string> = {
   'studio.wearSuggestion': 'ارتداء',
   'studio.savedOutfitsTitle': 'الأطقم المحفوظة',
   'studio.savedOutfitsEmpty': 'احفظ أي تنسيق من المنصة للرجوع إليه بلمسة واحدة.',
+  'studio.pickerTitle': 'منتقي القطع السريع',
+  'studio.pickerSubtitle': 'اضغط على أي قطعة لاستبدالها مباشرة على المنصة.',
+  'studio.emptySlot': 'اختر {slot}',
   'studio.outfitNameLabel': 'اسم الطقم',
   'studio.outfitNamePlaceholder': 'مثال: إطلالة العمل الكلاسيكية',
   'studio.outfitSaved': 'تم حفظ الطقم في استوديوك',
@@ -451,6 +473,8 @@ export const AR: Record<TranslationKey, string> = {
   'closet.filterAccessories': 'إكسسوارات',
   'closet.processingBadge': 'جارٍ المعالجة…',
   'closet.photoFailed': 'أعد الصورة',
+  'closet.inspectorTitle': 'تفاصيل القطعة',
+  'closet.inspectorHint': 'اختر أي قطعة لعرض التفاصيل أو التبديل للصورة المسطّحة أو التعديل.',
 
   // Item Detail Sheet
   'item.flatLay': 'مسطّح استوديو',
@@ -504,6 +528,18 @@ export const AR: Record<TranslationKey, string> = {
   'snap.pricePlaceholder': 'السعر (اختياري)',
   'snap.privacyNote': 'تُحذف بيانات الموقع والكاميرا داخل هاتفك قبل الرفع.',
   'snap.offlineError': 'أنت غير متصل. اتصل بالإنترنت لرفع قطع جديدة.',
+  'snap.dropzoneTitle': 'أفلت صور القطع هنا',
+  'snap.dropzoneActive': 'أفلت الصور للضغط والرفع فوراً',
+  'snap.dropzoneFormats': 'JPEG أو PNG أو WebP · يدعم الرفع المتعدد',
+  'snap.chooseFiles': 'اختيار ملفات',
+  'snap.addMore': 'إضافة صور أخرى',
+  'snap.unsupportedFile': 'تم تجاهل بعض الملفات (استخدم JPEG أو PNG أو WebP).',
+  'snap.queueTitle': 'قائمة الدفعة ({count})',
+  'snap.stageOptimizing': 'ضغط',
+  'snap.stageUploading': 'رفع',
+  'snap.stageTagging': 'وسوم',
+  'snap.stageReady': 'جاهز',
+  'snap.stageFailed': 'مراجعة',
 
   // Insights
   'insights.title': 'التحليلات',

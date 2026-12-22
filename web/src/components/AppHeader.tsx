@@ -30,7 +30,7 @@ export function AppHeader() {
   const initial = (user?.name || user?.email || 'D').slice(0, 1).toUpperCase();
 
   return (
-    <header className="safe-pt-header sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/88 px-4 pb-2.5 backdrop-blur-xl">
+    <header className="safe-pt-header sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/88 px-4 pb-2.5 backdrop-blur-xl lg:hidden">
       <div className="mx-auto flex max-w-lg items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <BrandMark size={30} />

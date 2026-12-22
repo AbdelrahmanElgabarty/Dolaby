@@ -6,6 +6,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { BottomDock } from './components/BottomDock';
 import { BrandMark } from './components/BrandMark';
 import { ClosetView } from './components/ClosetView';
+import { DesktopRail } from './components/DesktopRail';
 import { InsightsView } from './components/InsightsView';
 import { ItemDetailSheet } from './components/ItemDetailSheet';
 import { ProfileSheet } from './components/ProfileSheet';
@@ -117,10 +118,11 @@ export function App() {
       ) : status === 'anonymous' ? (
         <AuthScreen />
       ) : (
-        <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+        <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)] lg:ps-[236px] xl:ps-[252px]">
+          <DesktopRail />
           <AppHeader />
 
-          <main>
+          <main className="min-h-dvh">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}

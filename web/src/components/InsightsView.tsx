@@ -117,10 +117,10 @@ export function InsightsView() {
   const mutedInk = resolvedTheme === 'dark' ? '#A8A196' : '#6B655D';
 
   return (
-    <section className="safe-pb-content mx-auto max-w-lg space-y-5 px-4 pt-4">
+    <section className="safe-pb-content mx-auto max-w-lg space-y-5 px-4 pt-4 lg:max-w-[1440px] lg:space-y-6 lg:px-6 lg:pt-6 xl:px-8">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-[24px] font-bold tracking-tight text-[var(--ink-primary)]">
+          <h2 className="text-[24px] font-bold tracking-tight text-[var(--ink-primary)] lg:text-[28px]">
             {t('insights.title')}
           </h2>
           <p className="text-[12px] text-[var(--ink-secondary)]">{t('insights.subtitle')}</p>
@@ -130,14 +130,14 @@ export function InsightsView() {
           disabled={!isOnline || refreshing}
           onClick={() => void handleRefresh()}
           aria-label={t('insights.refresh')}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] disabled:opacity-50"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] disabled:opacity-50"
         >
           <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} />
         </button>
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
         <div className="card-surface rounded-3xl p-4">
           <p className="text-[11px] font-medium text-[var(--ink-tertiary)]">
             {t('insights.kpiActive')}
@@ -176,8 +176,15 @@ export function InsightsView() {
         </div>
       </div>
 
-      {/* Outfit-Unlock Recommendations */}
-      <div className="card-surface rounded-[28px] p-4">
+      {/* Row 2: Outfit-Unlock Recommendations beside Coverage Matrix / Hard Gaps */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+        {/* Outfit-Unlock Recommendations */}
+        <div
+          className={cn(
+            'card-surface rounded-[28px] p-4 lg:p-5',
+            gaps ? 'lg:col-span-5' : 'lg:col-span-12'
+          )}
+        >
         <div className="mb-3 flex items-start justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-1.5 text-[16px] font-semibold text-[var(--ink-primary)]">
@@ -244,7 +251,7 @@ export function InsightsView() {
 
       {/* Coverage Matrix & Hard Gaps */}
       {gaps && (
-        <div className="card-surface rounded-[28px] p-4">
+        <div className="card-surface rounded-[28px] p-4 lg:col-span-7 lg:p-5">
           <div className="mb-3">
             <h3 className="text-[16px] font-semibold text-[var(--ink-primary)]">
               {t('insights.coverageTitle')}
@@ -354,10 +361,13 @@ export function InsightsView() {
           </div>
         </div>
       )}
+      </div>
 
+      {/* Row 3: Color Balance & Cost-per-Wear Recharts side-by-side */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
       {/* Color Balance (Recharts) */}
       {colorBalance && colorBalance.totalItems > 0 && (
-        <div className="card-surface rounded-[28px] p-4">
+        <div className="card-surface rounded-[28px] p-4 lg:col-span-5 lg:p-5">
           <h3 className="mb-3 text-[16px] font-semibold text-[var(--ink-primary)]">
             {t('insights.colorTitle')}
           </h3>
@@ -439,7 +449,12 @@ export function InsightsView() {
       )}
 
       {/* Cost per Wear Chart & Rankings */}
-      <div className="card-surface rounded-[28px] p-4">
+      <div
+        className={cn(
+          'card-surface rounded-[28px] p-4 lg:p-5',
+          colorBalance && colorBalance.totalItems > 0 ? 'lg:col-span-7' : 'lg:col-span-12'
+        )}
+      >
         <h3 className="mb-3 text-[16px] font-semibold text-[var(--ink-primary)]">
           {t('insights.cpwTitle')}
         </h3>
@@ -482,6 +497,7 @@ export function InsightsView() {
               </ResponsiveContainer>
             </div>
 
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {cpwBest.length > 0 && (
               <div className="space-y-2">
                 <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--accent-sage)]">
@@ -565,12 +581,16 @@ export function InsightsView() {
                 })}
               </div>
             )}
+            </div>
           </div>
         )}
       </div>
+      </div>
 
+      {/* Row 4: 90-Day Unworn Cleanout Alerts & Recent Wear History */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
       {/* 90-Day Unworn Cleanout Alerts */}
-      <div className="card-surface rounded-[28px] p-4">
+      <div className="card-surface rounded-[28px] p-4 lg:col-span-6 lg:p-5">
         <div className="mb-3">
           <h3 className="flex items-center gap-1.5 text-[16px] font-semibold text-[var(--ink-primary)]">
             <AlertCircle className="h-4 w-4 text-[var(--accent-amber)]" />
@@ -624,7 +644,7 @@ export function InsightsView() {
       </div>
 
       {/* Recent Wear Calendar Strip & History */}
-      <div className="card-surface rounded-[28px] p-4">
+      <div className="card-surface rounded-[28px] p-4 lg:col-span-6 lg:p-5">
         <div className="mb-3">
           <h3 className="flex items-center gap-1.5 text-[16px] font-semibold text-[var(--ink-primary)]">
             <CalendarDays className="h-4 w-4 text-[var(--ink-secondary)]" />
@@ -697,6 +717,7 @@ export function InsightsView() {
             ))}
           </div>
         )}
+      </div>
       </div>
     </section>
   );
