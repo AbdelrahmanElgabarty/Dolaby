@@ -14,8 +14,6 @@ import {
   AlertCircle,
   CalendarDays,
   Check,
-  ChevronDown,
-  ChevronUp,
   Plus,
   RefreshCw,
   Sparkles,
@@ -73,8 +71,23 @@ export function InsightsView() {
   );
   const [editingCategories, setEditingCategories] = useState(false);
   const [customCategoryInput, setCustomCategoryInput] = useState('');
-  const [showFullMatrix, setShowFullMatrix] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  const seasonCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const s of SEASONS) counts[s] = 0;
+    for (const item of items) {
+      const s = item.season.trim().toLowerCase();
+      if (s === 'all' || s === 'all season' || s === 'all seasons') {
+        for (const season of SEASONS) counts[season] += 1;
+      } else if (s === 'fall') {
+        counts.autumn = (counts.autumn ?? 0) + 1;
+      } else if (s in counts) {
+        counts[s] += 1;
+      }
+    }
+    return SEASONS.map((season) => ({ season, count: counts[season] ?? 0 }));
+  }, [items]);
 
   const toggleTrackedCategory = (cat: string) => {
     const key = cat.trim().toLowerCase();
@@ -543,75 +556,26 @@ export function InsightsView() {
             </div>
           )}
 
-          <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
-            <button
-              type="button"
-              onClick={() => setShowFullMatrix((prev) => !prev)}
-              className="flex w-full items-center justify-between text-[12px] font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-            >
-              <span>
-                {showFullMatrix
-                  ? lang === 'ar-EG'
-                    ? 'اخفي التفاصيل'
-                    : lang === 'ar'
-                      ? 'إخفاء التفاصيل'
-                      : 'Hide detailed breakdown'
-                  : lang === 'ar-EG'
-                    ? 'وريني التفاصيل كلها'
-                    : lang === 'ar'
-                      ? 'عرض التفاصيل الكاملة'
-                      : 'Show detailed breakdown'}
-              </span>
-              {showFullMatrix ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </button>
-
-            {showFullMatrix && (
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full border-separate border-spacing-1 text-center text-[11px]">
-                  <thead>
-                    <tr>
-                      <th className="py-1 text-start font-medium text-[var(--ink-tertiary)]" />
-                      {SEASONS.map((s) => (
-                        <th key={s} className="py-1 font-semibold text-[var(--ink-secondary)]">
-                          {translateDynamic(lang, 'season', s)}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {OUTFIT_SLOTS.map((slot) => (
-                      <tr key={slot}>
-                        <td className="pe-1 text-start font-medium text-[var(--ink-secondary)]">
-                          {translateDynamic(lang, 'slot', slot)}
-                        </td>
-                        {SEASONS.map((season) => {
-                          const matrixOcc: Occasion =
-                            selectedOccasion && OCCASIONS.includes(selectedOccasion as Occasion)
-                              ? (selectedOccasion as Occasion)
-                              : 'casual';
-                          const count = gaps.coverage.matrix[matrixOcc]?.[season]?.[slot] ?? 0;
-                          return (
-                            <td
-                              key={season}
-                              className={cn(
-                                'tabular-nums rounded-lg py-2 font-semibold',
-                                count === 0
-                                  ? 'bg-[var(--bg-muted)] text-[var(--ink-tertiary)]'
-                                  : count === 1
-                                    ? 'bg-[var(--accent-sage-soft)] text-[var(--accent-sage)]'
-                                    : 'bg-[var(--accent-sage)] text-white'
-                              )}
-                            >
-                              {count}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+          {/* Clean 4-tile Season Overview (replaces the old spreadsheet matrix) */}
+          <div className="mt-4 border-t border-[var(--border-subtle)] pt-3.5">
+            <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-tertiary)]">
+              {lang === 'ar-EG' ? 'القطع حسب الموسم' : lang === 'ar' ? 'القطع حسب الموسم' : 'By season'}
+            </p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {seasonCounts.map(({ season, count }) => (
+                <div
+                  key={season}
+                  className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 px-3 py-2.5 text-center"
+                >
+                  <span className="tabular-nums text-[20px] font-bold leading-none text-[var(--ink-primary)]">
+                    {count}
+                  </span>
+                  <span className="mt-1 text-[11px] font-medium text-[var(--ink-secondary)]">
+                    {translateDynamic(lang, 'season', season)}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
