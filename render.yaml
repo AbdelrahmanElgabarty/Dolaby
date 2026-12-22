@@ -1,0 +1,51 @@
+# Render Blueprint for Dolaby Backend API (100% Free Tier)
+# Connect this repository on https://render.com -> New -> Blueprint.
+services:
+  - type: web
+    name: dolaby-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: ENABLE_DEMO_ROUTES
+        value: "false"
+      - key: RECURRING_CHECK_INTERVAL_MINUTES
+        value: "60"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PG_SSL
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_PUBLIC_BASE_URL
+        sync: false
+      - key: R2_ENDPOINT
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_VISION_MODEL
+        value: gemini-2.0-flash
+      - key: GEMINI_IMAGE_MODEL
+        value: gemini-2.0-flash-exp-image-generation
+      - key: GEMINI_ENABLE_FLAT_LAY
+        value: "true"

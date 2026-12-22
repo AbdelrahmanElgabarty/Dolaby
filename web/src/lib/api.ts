@@ -30,7 +30,18 @@ export interface ApiClientHooks {
   getAccessToken: () => string | null;
   onTokenRefreshed: (auth: AuthResponse) => void;
   onSessionExpired: () => void;
+  baseUrl?: string;
   fetchFn?: typeof fetch;
+}
+
+function normalizeBaseUrl(raw?: string): string {
+  if (!raw) return '';
+  return raw.trim().replace(/\/+$/, '');
+}
+
+function defaultApiBaseUrl(): string {
+  const env = import.meta.env as Record<string, string | undefined>;
+  return normalizeBaseUrl(env.VITE_API_URL);
 }
 
 const NO_RETRY_PATHS = new Set([
@@ -108,6 +119,8 @@ export interface ApiClient {
 }
 
 export function createApiClient(hooks: ApiClientHooks): ApiClient {
+  const baseUrl = hooks.baseUrl !== undefined ? normalizeBaseUrl(hooks.baseUrl) : defaultApiBaseUrl();
+  const resolveUrl = (path: string) => (baseUrl ? `${baseUrl}${path}` : path);
   const fetchImpl = hooks.fetchFn ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
   let refreshInFlight: Promise<AuthResponse | null> | null = null;
 
@@ -116,7 +129,7 @@ export function createApiClient(hooks: ApiClientHooks): ApiClient {
 
     refreshInFlight = (async () => {
       try {
-        const res = await fetchImpl('/auth/refresh', {
+        const res = await fetchImpl(resolveUrl('/auth/refresh'), {
           method: 'POST',
           credentials: 'include',
           headers: { Accept: 'application/json' },
@@ -157,7 +170,7 @@ export function createApiClient(hooks: ApiClientHooks): ApiClient {
       headers.set('Accept', 'application/json');
     }
 
-    const res = await fetchImpl(path, {
+    const res = await fetchImpl(resolveUrl(path), {
       ...init,
       headers,
       credentials: 'include',

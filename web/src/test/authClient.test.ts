@@ -124,4 +124,21 @@ describe('silent auth refresh API client', () => {
     expect(onSessionExpired).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it('prefixes requests with normalized baseUrl when configured for cross-origin deploys', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ status: 'ok' }));
+    const client = createApiClient({
+      baseUrl: 'https://dolaby-api.onrender.com/',
+      getAccessToken: () => 'tok',
+      onTokenRefreshed: vi.fn(),
+      onSessionExpired: vi.fn(),
+      fetchFn: fetchMock as unknown as typeof fetch,
+    });
+
+    await client.items.list();
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://dolaby-api.onrender.com/items',
+      expect.objectContaining({ credentials: 'include' })
+    );
+  });
 });

@@ -101,6 +101,10 @@ function isApiPath(pathname: string): boolean {
 
 export function createApp(options: CreateAppOptions = {}) {
   const app = express();
+  if (process.env.NODE_ENV === 'production') {
+    // Behind Render/Railway/reverse proxies so rate-limiting and secure cookies read client headers correctly.
+    app.set('trust proxy', 1);
+  }
   app.use(
     helmet({
       contentSecurityPolicy: {
