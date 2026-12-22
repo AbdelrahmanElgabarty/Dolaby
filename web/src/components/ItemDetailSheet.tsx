@@ -376,19 +376,45 @@ export function ItemInspectorPanel({
 
             {/* Primary actions */}
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={wearing || !isOnline}
-                onClick={() => void handleWear()}
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--accent-primary)] py-3 text-[14px] font-semibold text-[var(--accent-ink)] transition active:scale-[0.98] disabled:opacity-60"
-              >
-                {wearing ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Sparkles className="h-4 w-4" />
-                )}
-                <span>{t('item.wearThis')}</span>
-              </button>
+              {item.status !== 'dirty' ? (
+                <button
+                  type="button"
+                  disabled={wearing || !isOnline}
+                  onClick={() => void handleWear()}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--accent-primary)] py-3 text-[14px] font-semibold text-[var(--accent-ink)] transition active:scale-[0.98] disabled:opacity-60"
+                >
+                  {wearing ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-4 w-4" />
+                  )}
+                  <span>{t('item.wearThis')}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={togglingStatus}
+                  onClick={async () => {
+                    setTogglingStatus(true);
+                    try {
+                      await setItemStatus(item.id, 'clean');
+                      toast.success(t('item.markedClean'));
+                    } catch (err) {
+                      toast.error(err instanceof ApiError ? err.message : t('error.generic'));
+                    } finally {
+                      setTogglingStatus(false);
+                    }
+                  }}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[var(--accent-sage)]/40 bg-[var(--accent-sage-soft)] py-3 text-[14px] font-semibold text-[var(--accent-sage)] transition active:scale-[0.98] disabled:opacity-60"
+                >
+                  {togglingStatus ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}
+                  <span>{t('item.markClean')}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setEditing(true)}
@@ -399,42 +425,32 @@ export function ItemInspectorPanel({
               </button>
             </div>
 
-            {/* Lightweight 1-tap Clean / Dirty toggle */}
-            <button
-              type="button"
-              disabled={togglingStatus}
-              onClick={async () => {
-                const nextStatus = item.status === 'dirty' ? 'clean' : 'dirty';
-                setTogglingStatus(true);
-                try {
-                  await setItemStatus(item.id, nextStatus);
-                  toast.success(
-                    nextStatus === 'dirty' ? t('item.markedDirty') : t('item.markedClean')
-                  );
-                } catch (err) {
-                  toast.error(err instanceof ApiError ? err.message : t('error.generic'));
-                } finally {
-                  setTogglingStatus(false);
-                }
-              }}
-              className={cn(
-                'flex w-full items-center justify-center gap-2 rounded-2xl border py-2.5 text-[13px] font-semibold transition active:scale-[0.98] disabled:opacity-60',
-                item.status === 'dirty'
-                  ? 'border-[var(--accent-sage)]/40 bg-[var(--accent-sage-soft)] text-[var(--accent-sage)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
-              )}
-            >
-              {togglingStatus ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : item.status === 'dirty' ? (
-                <Check className="h-4 w-4" />
-              ) : (
-                <Droplets className="h-4 w-4" />
-              )}
-              <span>
-                {item.status === 'dirty' ? t('item.markClean') : t('item.markDirty')}
-              </span>
-            </button>
+            {/* Lightweight 1-tap Mark dirty toggle (only shown when item is clean) */}
+            {item.status !== 'dirty' && (
+              <button
+                type="button"
+                disabled={togglingStatus}
+                onClick={async () => {
+                  setTogglingStatus(true);
+                  try {
+                    await setItemStatus(item.id, 'dirty');
+                    toast.success(t('item.markedDirty'));
+                  } catch (err) {
+                    toast.error(err instanceof ApiError ? err.message : t('error.generic'));
+                  } finally {
+                    setTogglingStatus(false);
+                  }
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-muted)] py-2.5 text-[13px] font-semibold text-[var(--ink-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] active:scale-[0.98] disabled:opacity-60"
+              >
+                {togglingStatus ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Droplets className="h-4 w-4" />
+                )}
+                <span>{t('item.markDirty')}</span>
+              </button>
+            )}
 
             {/* Ownership KPIs */}
             <div className="grid grid-cols-3 gap-2">

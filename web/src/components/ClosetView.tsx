@@ -232,6 +232,21 @@ export function ClosetView() {
                   {translateDynamic(lang, 'season', season)}
                 </button>
               ))}
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setSlotFilter('all');
+                    setSeasonFilter('all');
+                    setDirtyOnly(false);
+                  }}
+                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[12px] font-semibold text-[var(--ink-primary)] transition hover:border-[var(--border-strong)] active:scale-95"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span>{t('closet.resetFilters')}</span>
+                </button>
+              )}
             </div>
             <span className="tabular-nums shrink-0 text-[11px] font-medium text-[var(--ink-tertiary)] lg:hidden">
               {filtered.length === 1
