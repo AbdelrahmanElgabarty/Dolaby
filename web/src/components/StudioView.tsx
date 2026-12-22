@@ -352,26 +352,142 @@ export function StudioView() {
   );
 
   if (items.length === 0) {
+    const starterSlots = [
+      { key: 'top', label: t('slot.top') },
+      { key: 'bottom', label: t('slot.bottom') },
+      { key: 'outerwear', label: t('slot.outerwear') },
+      { key: 'shoes', label: t('slot.shoes') },
+    ];
     return (
-      <section className="safe-pb-content mx-auto max-w-lg px-4 pt-6 lg:max-w-2xl lg:pt-16">
-        <div className="card-surface flex flex-col items-center rounded-[30px] px-6 py-12 text-center lg:py-20">
-          <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--accent-ink)]">
-            <Camera className="h-7 w-7" />
+      <section className="safe-pb-content mx-auto max-w-lg space-y-5 px-4 pt-4 md:max-w-none md:px-6 md:pt-6 lg:max-w-[1440px] lg:px-8 lg:py-8">
+        {/* Top studio bar */}
+        <div className="hidden items-center justify-between gap-4 md:flex">
+          <div>
+            <p className="text-[12px] font-medium text-[var(--ink-tertiary)]">{todayLabel}</p>
+            <h1 className="text-[28px] font-bold tracking-tight text-[var(--ink-primary)]">
+              {t('nav.studio')}
+            </h1>
           </div>
-          <h2 className="text-[22px] font-bold tracking-tight text-[var(--ink-primary)] lg:text-[26px]">
-            {t('studio.emptyHeroTitle')}
-          </h2>
-          <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-[var(--ink-secondary)]">
-            {t('studio.emptyHeroDesc')}
-          </p>
           <button
             type="button"
             onClick={() => setSnapOpen(true)}
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--accent-primary)] px-6 py-3 text-[14px] font-semibold text-[var(--accent-ink)] transition active:scale-95"
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-primary)] px-5 py-2.5 text-[13px] font-semibold text-[var(--accent-ink)] shadow-sm transition hover:opacity-95 active:scale-95"
           >
-            <Camera className="h-4.5 w-4.5" />
+            <Camera className="h-4 w-4" />
             <span>{t('studio.emptyHeroCta')}</span>
           </button>
+        </div>
+
+        {/* Full-width Studio workspace grid */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+          {/* Start: Hero + Interactive Starter Outfit Canvas */}
+          <div className="card-surface relative overflow-hidden rounded-[28px] p-6 lg:col-span-7 lg:flex lg:flex-col lg:justify-between lg:p-8">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 end-[-10%] h-72 w-72 rounded-full opacity-20 blur-3xl"
+              style={{ background: 'radial-gradient(circle, var(--accent-primary) 0%, transparent 70%)' }}
+            />
+            <div className="relative z-10 max-w-xl">
+              <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-warm-soft)] text-[var(--accent-primary)]">
+                <Camera className="h-6 w-6" />
+              </div>
+              <h2 className="text-[24px] font-bold tracking-tight text-[var(--ink-primary)] lg:text-[30px]">
+                {t('studio.emptyHeroTitle')}
+              </h2>
+              <p className="mt-2 text-[14px] leading-relaxed text-[var(--ink-secondary)] lg:text-[15px]">
+                {t('studio.emptyHeroDesc')}
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSnapOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-primary)] px-6 py-3 text-[14px] font-semibold text-[var(--accent-ink)] transition hover:opacity-95 active:scale-95"
+                >
+                  <Camera className="h-4 w-4" />
+                  <span>{t('studio.emptyHeroCta')}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Interactive 4-Slot Starter Canvas */}
+            <div className="relative z-10 mt-7">
+              <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-tertiary)]">
+                {lang === 'ar-EG' ? 'ابدأ بأول طقم' : lang === 'ar' ? 'ابدأ بأول إطلالة' : 'Build your first look'}
+              </p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {starterSlots.map((slot) => (
+                  <button
+                    key={slot.key}
+                    type="button"
+                    onClick={() => setSnapOpen(true)}
+                    className="group flex aspect-[4/5] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)]/70 p-3 text-center transition hover:border-[var(--accent-primary)] hover:bg-[var(--accent-warm-soft)]"
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-surface)] text-[var(--ink-tertiary)] shadow-xs transition group-hover:bg-[var(--accent-primary)] group-hover:text-[var(--accent-ink)]">
+                      <Plus className="h-4 w-4" />
+                    </span>
+                    <span className="text-[12px] font-semibold text-[var(--ink-secondary)] group-hover:text-[var(--ink-primary)]">
+                      {slot.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* End: Quick Start Steps + Highlights */}
+          <div className="flex flex-col gap-4 lg:col-span-5">
+            <div className="card-surface flex-1 rounded-[28px] p-5 lg:p-6">
+              <p className="mb-4 text-[13px] font-semibold text-[var(--ink-primary)]">
+                {lang === 'ar-EG' ? 'إزاي تبدأ في دقيقة' : lang === 'ar' ? 'كيف تبدأ في دقيقة' : 'Quick start in 3 steps'}
+              </p>
+              <div className="space-y-3.5">
+                {[
+                  {
+                    step: '01',
+                    title: lang === 'ar-EG' ? 'صوّر أو اسحب صور هدومك' : lang === 'ar' ? 'صوّر أو اسحب صور ملابسك' : 'Snap or drop garment photos',
+                    desc: lang === 'ar-EG' ? 'JPEG أو PNG أو WebP — بنمسح اللوكيشن تلقائي قبل الرفع.' : lang === 'ar' ? 'JPEG أو PNG أو WebP — تُحذف بيانات الموقع تلقائياً.' : 'JPEG, PNG, or WebP — EXIF & GPS stripped automatically.',
+                  },
+                  {
+                    step: '02',
+                    title: lang === 'ar-EG' ? 'تتظبط صور استوديو لوحدها' : lang === 'ar' ? 'تُجهّز كصور استوديو' : 'Framed as clean studio flat-lays',
+                    desc: lang === 'ar-EG' ? 'اختار بين الصورة الأصلية وصورة الاستوديو في أي وقت.' : lang === 'ar' ? 'بدّل بين الصورة الأصلية والمسطّحة في أي وقت.' : 'Toggle Original vs. Flat-Lay anytime on each item.',
+                  },
+                  {
+                    step: '03',
+                    title: lang === 'ar-EG' ? 'ركّب أطقمك واعرف ناقصك إيه' : lang === 'ar' ? 'نسّق إطلالاتك واكتشف النواقص' : 'Build looks & spot wardrobe gaps',
+                    desc: lang === 'ar-EG' ? 'دولابك بيحسب سعر اللبسة والقطع اللي ملبستهاش.' : lang === 'ar' ? 'تابع التكلفة لكل لبسة والقطع غير المرتداة.' : 'Track cost-per-wear and readiness across every occasion.',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.step}
+                    className="flex items-start gap-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5"
+                  >
+                    <span className="tabular-nums flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-warm-soft)] text-[12px] font-bold text-[var(--accent-primary)]">
+                      {item.step}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-[var(--ink-primary)]">{item.title}</p>
+                      <p className="mt-0.5 text-[12px] leading-relaxed text-[var(--ink-secondary)]">{item.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="card-surface rounded-[24px] p-4 lg:p-5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[13px] font-semibold text-[var(--ink-primary)]">
+                    {lang === 'ar-EG' ? 'كله متسيّف على كل أجهزتك' : lang === 'ar' ? 'محفوظ دائماً على كل أجهزتك' : 'Synced across all your devices'}
+                  </p>
+                  <p className="mt-0.5 text-[12px] text-[var(--ink-secondary)]">
+                    {lang === 'ar-EG' ? 'ضيف حتة على موبايلك، هتلاقيها عاللاب علطول.' : lang === 'ar' ? 'أضف قطعة من هاتفك وستظهر على حاسوبك فوراً.' : 'Add from your phone, see it instantly on desktop.'}
+                  </p>
+                </div>
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--accent-sage)]" />
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     );
