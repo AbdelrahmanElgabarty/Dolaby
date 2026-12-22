@@ -20,15 +20,52 @@ export function resolveTheme(mode: ThemeMode): 'light' | 'dark' {
   return 'light';
 }
 
+function setThemeDomAttributes(resolved: 'light' | 'dark'): void {
+  const root = document.documentElement;
+  const bg = resolved === 'dark' ? '#12100E' : '#FAF8F5';
+  root.classList.toggle('dark', resolved === 'dark');
+  root.setAttribute('data-theme', resolved);
+  root.style.backgroundColor = bg;
+  root.style.colorScheme = resolved;
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  metas.forEach((meta) => meta.setAttribute('content', bg));
+}
+
 export function applyThemeToDom(mode: ThemeMode): 'light' | 'dark' {
   const resolved = resolveTheme(mode);
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
-    root.classList.toggle('dark', resolved === 'dark');
-    root.setAttribute('data-theme', resolved);
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      meta.setAttribute('content', resolved === 'dark' ? '#0F0E0D' : '#F7F5F0');
+    const prev = root.getAttribute('data-theme');
+    const isChanging = prev !== null && prev !== resolved;
+
+    if (isChanging) {
+      const reducedMotion =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const docWithVT = document as Document & {
+        startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+      };
+
+      if (!reducedMotion && typeof docWithVT.startViewTransition === 'function') {
+        root.classList.add('theme-switching');
+        const vt = docWithVT.startViewTransition(() => {
+          setThemeDomAttributes(resolved);
+        });
+        void vt.finished.finally(() => {
+          root.classList.remove('theme-switching');
+        });
+      } else {
+        // Fallback: freeze per-element transitions for 1 frame so everything switches in unison.
+        root.classList.add('theme-switching');
+        setThemeDomAttributes(resolved);
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            root.classList.remove('theme-switching');
+          });
+        });
+      }
+    } else {
+      setThemeDomAttributes(resolved);
     }
   }
   try {
