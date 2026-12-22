@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Loader2, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Loader2, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { motion } from 'motion/react';
 import { BrandMark } from './BrandMark';
 import { useAuthStore } from '../store/useAuthStore';
@@ -12,6 +12,7 @@ export function AuthScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -113,17 +114,27 @@ export function AuthScreen() {
             <span className="text-[12px] font-medium text-[var(--ink-secondary)]">
               {t('auth.password')}
             </span>
-            <input
-              type="password"
-              required
-              minLength={8}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={t('auth.passwordPlaceholder')}
-              dir="ltr"
-              className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-[15px] outline-none transition focus:border-[var(--ink-primary)]"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={8}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={t('auth.passwordPlaceholder')}
+                dir="ltr"
+                className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 pe-11 text-[15px] outline-none transition focus:border-[var(--ink-primary)]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute end-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl text-[var(--ink-tertiary)] transition hover:text-[var(--ink-primary)]"
+              >
+                {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+              </button>
+            </div>
           </label>
 
           {error && (

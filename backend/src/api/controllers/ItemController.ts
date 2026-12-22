@@ -41,8 +41,12 @@ export class ItemController {
 
   create = async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const body = req.body && typeof req.body === 'object' ? { ...req.body } : {};
+      if (process.env.NODE_ENV === 'production' && typeof body.photoUrl === 'string' && body.photoUrl.trim()) {
+        throw new ValidationError('External photo URLs are disabled; upload an image file instead.');
+      }
       const item = await this.service.addItem({
-        ...req.body,
+        ...body,
         userId: this.userId(req),
       });
       res.status(201).json(item);
@@ -61,7 +65,10 @@ export class ItemController {
 
   update = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const body = req.body && typeof req.body === 'object' ? { ...req.body } : {};
+      if (process.env.NODE_ENV === 'production' && typeof body.photoUrl === 'string' && body.photoUrl.trim()) {
+        throw new ValidationError('External photo URLs are disabled; upload an image file instead.');
+      }
       res.json(await this.service.updateItem(this.userId(req), this.itemId(req), body));
     } catch (err) {
       next(err);

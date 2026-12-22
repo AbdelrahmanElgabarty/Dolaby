@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Drawer } from 'vaul';
-import { Check, Cloud, Globe, Loader2, LogOut, Monitor, Moon, RefreshCw, Sun, X } from 'lucide-react';
+import { Check, Cloud, Eye, EyeOff, Globe, Loader2, LogOut, Monitor, Moon, RefreshCw, Sun, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { cn } from '../lib/cn';
@@ -31,18 +31,20 @@ export function ProfileSheet() {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (profileOpen) {
       setName(account?.name ?? user?.name ?? '');
       setEmail(account?.email ?? user?.email ?? '');
-      setAvatarUrl(account?.avatarUrl ?? '');
       setCurrentPassword('');
       setNewPassword('');
+      setShowNewPassword(false);
+      setShowCurrentPassword(false);
       setEditing(false);
     }
   }, [profileOpen, account, user]);
@@ -55,7 +57,6 @@ export function ProfileSheet() {
         currentPassword,
         name: name.trim(),
         email: email.trim(),
-        avatarUrl: avatarUrl.trim() ? avatarUrl.trim() : null,
         ...(newPassword ? { newPassword } : {}),
       });
       toast.success(t('auth.accountSaved'));
@@ -148,31 +149,43 @@ export function ProfileSheet() {
             dir="ltr"
             className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[14px] outline-none"
           />
-          <input
-            type="url"
-            value={avatarUrl}
-            onChange={(e) => setAvatarUrl(e.target.value)}
-            placeholder={t('profile.avatarUrl')}
-            dir="ltr"
-            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[14px] outline-none"
-          />
-          <input
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            placeholder={t('profile.newPassword')}
-            dir="ltr"
-            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[14px] outline-none"
-          />
-          <input
-            type="password"
-            required
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            placeholder={t('profile.currentPassword')}
-            dir="ltr"
-            className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[14px] outline-none"
-          />
+          <div className="relative">
+            <input
+              type={showNewPassword ? 'text' : 'password'}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder={t('profile.newPassword')}
+              dir="ltr"
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 pe-11 text-[14px] outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowNewPassword((v) => !v)}
+              aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+              className="absolute end-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--ink-tertiary)] hover:text-[var(--ink-primary)]"
+            >
+              {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+          <div className="relative">
+            <input
+              type={showCurrentPassword ? 'text' : 'password'}
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              placeholder={t('profile.currentPassword')}
+              dir="ltr"
+              className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 pe-11 text-[14px] outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowCurrentPassword((v) => !v)}
+              aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
+              className="absolute end-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--ink-tertiary)] hover:text-[var(--ink-primary)]"
+            >
+              {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           <button
             type="submit"
             disabled={saving}
