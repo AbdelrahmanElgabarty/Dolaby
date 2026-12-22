@@ -30,6 +30,8 @@ export interface ApiClientHooks {
   getAccessToken: () => string | null;
   onTokenRefreshed: (auth: AuthResponse) => void;
   onSessionExpired: () => void;
+  /** The server answered the refresh with an error (never called when offline). */
+  onRefreshRejected?: (status: number) => void;
   baseUrl?: string;
   fetchFn?: typeof fetch;
 }
@@ -136,6 +138,7 @@ export function createApiClient(hooks: ApiClientHooks): ApiClient {
           headers: { Accept: 'application/json' },
         });
         if (!res.ok) {
+          hooks.onRefreshRejected?.(res.status);
           return null;
         }
         const data = (await res.json()) as AuthResponse;

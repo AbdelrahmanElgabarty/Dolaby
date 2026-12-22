@@ -229,9 +229,21 @@ export function createApp(options: CreateAppOptions = {}) {
           return user !== null && allowlist.has(user.email.trim().toLowerCase());
         }
       : undefined;
+    const resolveAllowedUserIds = allowlist
+      ? async () => {
+          const ids: number[] = [];
+          for (const email of allowlist) {
+            const user = await auth.userRepo.findByEmail(email);
+            if (user) ids.push(user.id);
+          }
+          return ids;
+        }
+      : undefined;
     app.use(
       '/redraw',
-      redrawRoutes(new RedrawService(itemRepo, itemRepo, media.storage, media.jobRepo, isUserAllowed))
+      redrawRoutes(
+        new RedrawService(itemRepo, itemRepo, media.storage, media.jobRepo, isUserAllowed, resolveAllowedUserIds)
+      )
     );
   }
   app.use(auth.authenticate);

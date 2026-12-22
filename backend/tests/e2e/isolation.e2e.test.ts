@@ -186,4 +186,41 @@ describe('one user cannot reach another user’s data', () => {
       else process.env.REDRAW_ALLOWLIST_EMAILS = prevAllow;
     }
   });
+
+  it('F4: >10 blocked waiting items with lower IDs do not starve allow-listed users', async () => {
+    const prevKey = process.env.REDRAW_KEY;
+    const prevAllow = process.env.REDRAW_ALLOWLIST_EMAILS;
+    process.env.REDRAW_KEY = 'k'.repeat(40);
+    process.env.REDRAW_ALLOWLIST_EMAILS = 'allowed@example.test';
+    try {
+      const { app, intruder, worker } = await setup();
+      const blockedIds: number[] = [];
+      for (let i = 0; i < 12; i++) {
+        const blockedId = (await intruder.post('/items').send(shirt).expect(201)).body.id as number;
+        await intruder.post(`/items/${blockedId}/photo`).attach('photo', await picture(), `blocked-${i}.png`).expect(202);
+        blockedIds.push(blockedId);
+      }
+      await worker.trigger();
+
+      const allowed = await authedAgent(app, 'allowed@example.test');
+      const allowedId = (await allowed.post('/items').send(shirt).expect(201)).body.id as number;
+      await allowed.post(`/items/${allowedId}/photo`).attach('photo', await picture(), 'allowed.png').expect(202);
+      await worker.trigger();
+
+      const res = await request(app)
+        .get('/redraw')
+        .set('Authorization', `Bearer ${process.env.REDRAW_KEY}`)
+        .expect(200);
+      const ids = (res.body.items as Array<{ id: number }>).map((item) => item.id);
+      expect(ids).toContain(allowedId);
+      for (const blockedId of blockedIds) {
+        expect(ids).not.toContain(blockedId);
+      }
+    } finally {
+      if (prevKey === undefined) delete process.env.REDRAW_KEY;
+      else process.env.REDRAW_KEY = prevKey;
+      if (prevAllow === undefined) delete process.env.REDRAW_ALLOWLIST_EMAILS;
+      else process.env.REDRAW_ALLOWLIST_EMAILS = prevAllow;
+    }
+  });
 });

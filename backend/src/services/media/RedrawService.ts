@@ -20,11 +20,14 @@ export class RedrawService {
     private readonly queue: IRedrawQueue,
     private readonly storage: IImageStorage,
     private readonly jobs: IPhotoJobRepository,
-    private readonly isUserAllowed?: (userId: number) => Promise<boolean>
+    private readonly isUserAllowed?: (userId: number) => Promise<boolean>,
+    private readonly resolveAllowedUserIds?: () => Promise<number[]>
   ) {}
 
   async pending(limit = 10): Promise<RedrawTask[]> {
-    const items = await this.queue.findAwaitingRedraw(limit);
+    const allowedUserIds = this.resolveAllowedUserIds ? await this.resolveAllowedUserIds() : undefined;
+    if (allowedUserIds && allowedUserIds.length === 0) return [];
+    const items = await this.queue.findAwaitingRedraw(limit, allowedUserIds);
     const allowed: Item[] = [];
     for (const item of items) {
       if (this.isUserAllowed && !(await this.isUserAllowed(item.userId))) continue;

@@ -16,8 +16,8 @@ export default defineConfig({
         name: 'Dolaby · دولابي',
         short_name: 'Dolaby',
         description: 'Your personal wardrobe studio — flat-lay closet, outfit canvas & gap insights.',
-        theme_color: '#FAF8F5',
-        background_color: '#FAF8F5',
+        theme_color: '#12100E',
+        background_color: '#12100E',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
@@ -68,6 +68,8 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'dolaby-fonts',
+              // The stylesheet response is opaque (status 0); CacheFirst skips it by default.
+              cacheableResponse: { statuses: [0, 200] },
               expiration: { maxEntries: 16, maxAgeSeconds: 60 * 60 * 24 * 365 },
             },
           },

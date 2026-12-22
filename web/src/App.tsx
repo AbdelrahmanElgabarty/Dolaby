@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { Toaster } from 'sonner';
 import { AppHeader } from './components/AppHeader';
@@ -9,7 +9,6 @@ import { ClosetView } from './components/ClosetView';
 import { DesktopRail } from './components/DesktopRail';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { HomeView } from './components/HomeView';
-import { InsightsView } from './components/InsightsView';
 import { ItemDetailSheet } from './components/ItemDetailSheet';
 import { ProfileSheet } from './components/ProfileSheet';
 import { PwaUpdateToast } from './components/PwaUpdateToast';
@@ -22,9 +21,15 @@ import { useAuthStore } from './store/useAuthStore';
 import { useUiStore } from './store/useUiStore';
 import { useWardrobeStore } from './store/useWardrobeStore';
 
+// Charts are heavy and not needed to open the app.
+const InsightsView = lazy(() =>
+  import('./components/InsightsView').then((m) => ({ default: m.InsightsView }))
+);
+
 export function App() {
   const status = useAuthStore((s) => s.status);
   const bootstrap = useAuthStore((s) => s.bootstrap);
+  const hasToken = useAuthStore((s) => s.accessToken !== null);
 
   const {
     activeTab,
@@ -85,14 +90,14 @@ export function App() {
     let cancelled = false;
     void (async () => {
       await loadOfflineCache();
-      if (!cancelled && navigator.onLine) {
+      if (!cancelled && hasToken && navigator.onLine) {
         await syncAll({ silent: true }).catch(() => undefined);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [status, loadOfflineCache, syncAll]);
+  }, [status, hasToken, loadOfflineCache, syncAll]);
 
   const dir = isRtlLang(lang) ? 'rtl' : 'ltr';
 
@@ -123,20 +128,9 @@ export function App() {
           </div>
         </div>
       ) : status === 'anonymous' ? (
-        <motion.div
-          key="shell-auth"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.16, ease: 'easeOut' }}
-        >
-          <AuthScreen />
-        </motion.div>
+        <AuthScreen />
       ) : (
-        <motion.div
-          key="shell-app"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.16, ease: 'easeOut' }}
+        <div
           className="flex min-h-dvh flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] md:ps-[76px] lg:ps-[236px] xl:ps-[252px]"
         >
           <DesktopRail />
@@ -154,7 +148,11 @@ export function App() {
                 {activeTab === 'home' && <HomeView />}
                 {activeTab === 'studio' && <StudioView />}
                 {activeTab === 'closet' && <ClosetView />}
-                {activeTab === 'insights' && <InsightsView />}
+                {activeTab === 'insights' && (
+                  <Suspense fallback={null}>
+                    <InsightsView />
+                  </Suspense>
+                )}
               </motion.div>
             </AnimatePresence>
           </main>
@@ -168,7 +166,7 @@ export function App() {
             onCancel={cancelExit}
             onConfirm={confirmExit}
           />
-        </motion.div>
+        </div>
       )}
     </MotionConfig>
   );
