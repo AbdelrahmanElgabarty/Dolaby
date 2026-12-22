@@ -3,8 +3,6 @@ import { toast } from 'sonner';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useUiStore } from '../store/useUiStore';
 
-const UPDATE_CHECK_INTERVAL_MS = 60 * 1000;
-
 export function PwaUpdateToast() {
   const { t } = useUiStore();
   const shownRef = useRef(false);
@@ -22,10 +20,11 @@ export function PwaUpdateToast() {
         }
       };
 
-      // Check immediately on launch, every 60s while visible, and when returning from background.
+      // Zero background timers: check only on launch, return to app, focus, and reconnect.
       checkUpdate();
-      window.setInterval(checkUpdate, UPDATE_CHECK_INTERVAL_MS);
       document.addEventListener('visibilitychange', checkUpdate);
+      window.addEventListener('focus', checkUpdate);
+      window.addEventListener('online', checkUpdate);
     },
   });
 
