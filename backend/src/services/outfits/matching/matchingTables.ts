@@ -155,5 +155,11 @@ export function parseSeason(raw: string): Season | undefined {
 }
 
 export function itemFitsSeason(itemSeason: string, season: Season): boolean {
-  return ALL_SEASON_LABELS.has(clean(itemSeason)) || parseSeason(itemSeason) === season;
+  const cleaned = clean(itemSeason);
+  if (ALL_SEASON_LABELS.has(cleaned)) return true;
+  // Support multi-season strings like "Spring, Autumn" or "Spring/Autumn".
+  return itemSeason
+    .split(/[,/|]+/)
+    .map((part) => clean(part))
+    .some((part) => ALL_SEASON_LABELS.has(part) || parseSeason(part) === season);
 }

@@ -26,8 +26,11 @@ function buildTagPatch(item: Item, tags: PhotoTags): ItemPatch {
   if (isPlaceholder(item.season) && tags.season) {
     patch.season = tags.season;
   }
-  if (canEditLaundryLocked && isPlaceholder(item.color) && tags.color) {
-    patch.color = tags.color;
+  if (canEditLaundryLocked && tags.color) {
+    // Auto-update color from Gemini Vision if the user left it placeholder/default.
+    if (isPlaceholder(item.color)) {
+      patch.color = tags.color;
+    }
   }
   if (canEditLaundryLocked && isPlaceholder(item.fabric) && tags.fabric) {
     patch.fabric = tags.fabric;
@@ -146,6 +149,11 @@ export class PhotoJobWorker {
       }
 
       const result = await this.reworker.rework(originalBytes, 'image/webp');
+      if (result.source !== 'gemini' && result.fallbackReason) {
+        this.logger.error(
+          `[PhotoJobWorker] Item ${item.id} used studio-fallback: ${result.fallbackReason}`
+        );
+      }
       const flatLayKey = `users/${item.userId}/items/${item.id}/flatlay-${job.id}.${result.flatLayExtension}`;
       const thumbKey = `users/${item.userId}/items/${item.id}/thumb-${job.id}.${result.thumbnailExtension}`;
 

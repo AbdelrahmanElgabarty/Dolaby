@@ -16,6 +16,11 @@ import { useIsDesktop } from '../hooks/useIsDesktop';
 import { cn } from '../lib/cn';
 import { ApiError } from '../lib/api';
 import {
+  detectDominantColorName,
+  parseSelectedSeasons,
+  toggleSeasonSelection,
+} from '../lib/colorDetect';
+import {
   getColorHex,
   ITEM_SEASONS,
   QUICK_CATEGORIES,
@@ -140,10 +145,12 @@ export function SnapOnboardingSheet() {
         maxDimension: 1400,
         quality: 0.84,
       });
+      const detectedColor = await detectDominantColorName(compressed.blob);
 
       patchDraft(localId, (d) => ({
         ...d,
         previewUrl: compressed.previewUrl,
+        ...(detectedColor ? { color: detectedColor.toLowerCase() } : {}),
         stage: 'uploading',
       }));
       URL.revokeObjectURL(initialPreview);
@@ -489,19 +496,32 @@ export function SnapOnboardingSheet() {
           <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-tertiary)]">
             {t('item.season')}
           </p>
-          <select
-            value={activeDraft.season}
-            onChange={(e) =>
-              patchDraft(activeDraft.localId, (d) => ({ ...d, season: e.target.value }))
-            }
-            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[13px] outline-none focus:border-[var(--ink-primary)]"
-          >
-            {ITEM_SEASONS.map((s) => (
-              <option key={s} value={s}>
-                {translateDynamic(lang, 'season', s)}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-wrap gap-1.5">
+            {ITEM_SEASONS.map((s) => {
+              const selected = parseSelectedSeasons(activeDraft.season).includes(s);
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() =>
+                    patchDraft(activeDraft.localId, (d) => ({
+                      ...d,
+                      season: toggleSeasonSelection(d.season, s),
+                    }))
+                  }
+                  className={cn(
+                    'rounded-full border px-2.5 py-1 text-[11px] font-semibold transition active:scale-95',
+                    selected
+                      ? 'border-[var(--ink-primary)] bg-[var(--accent-primary)] text-[var(--accent-ink)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
+                  )}
+                >
+                  {translateDynamic(lang, 'season', s)}
+                </button>
+              );
+            })}
+          </div>
         </div>
         <div className="space-y-1.5">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-tertiary)]">

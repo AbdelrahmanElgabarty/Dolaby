@@ -18,6 +18,7 @@ import { GarmentVisual } from './GarmentVisual';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { cn } from '../lib/cn';
 import { ApiError } from '../lib/api';
+import { parseSelectedSeasons, toggleSeasonSelection } from '../lib/colorDetect';
 import {
   getColorHex,
   ITEM_CONDITIONS,
@@ -584,20 +585,30 @@ export function ItemInspectorPanel({
                 </select>
               </label>
 
-              <label className="block space-y-1">
+              <div className="space-y-1.5">
                 <span className="text-[12px] font-medium text-[var(--ink-secondary)]">{t('item.season')}</span>
-                <select
-                  value={season}
-                  onChange={(e) => setSeason(e.target.value)}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-[14px] outline-none focus:border-[var(--ink-primary)]"
-                >
-                  {ITEM_SEASONS.map((s) => (
-                    <option key={s} value={s}>
-                      {translateDynamic(lang, 'season', s)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {ITEM_SEASONS.map((s) => {
+                    const selected = parseSelectedSeasons(season).includes(s);
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setSeason((prev) => toggleSeasonSelection(prev, s))}
+                        className={cn(
+                          'rounded-full border px-2.5 py-1 text-[12px] font-semibold transition active:scale-95',
+                          selected
+                            ? 'border-[var(--ink-primary)] bg-[var(--accent-primary)] text-[var(--accent-ink)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
+                        )}
+                      >
+                        {translateDynamic(lang, 'season', s)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               <label className="block space-y-1">
                 <span className="text-[12px] font-medium text-[var(--ink-secondary)]">{t('item.fabric')}</span>

@@ -77,13 +77,18 @@ export function InsightsView() {
     const counts: Record<string, number> = {};
     for (const s of SEASONS) counts[s] = 0;
     for (const item of items) {
-      const s = item.season.trim().toLowerCase();
-      if (s === 'all' || s === 'all season' || s === 'all seasons') {
+      const cleaned = item.season.trim().toLowerCase();
+      if (cleaned === 'all' || cleaned === 'all season' || cleaned === 'all seasons') {
         for (const season of SEASONS) counts[season] += 1;
-      } else if (s === 'fall') {
-        counts.autumn = (counts.autumn ?? 0) + 1;
-      } else if (s in counts) {
-        counts[s] += 1;
+        continue;
+      }
+      const parts = cleaned.split(/[,/|]+/).map((p) => p.trim());
+      for (const part of parts) {
+        if (part === 'fall') {
+          counts.autumn = (counts.autumn ?? 0) + 1;
+        } else if (part in counts) {
+          counts[part] += 1;
+        }
       }
     }
     return SEASONS.map((season) => ({ season, count: counts[season] ?? 0 }));

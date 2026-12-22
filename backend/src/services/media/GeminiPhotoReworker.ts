@@ -3,9 +3,9 @@ import { extractPaletteFromImage } from './paletteExtractor';
 import { renderStudioCanvas, StudioBaselineReworker } from './StudioBaselineReworker';
 
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
-const DEFAULT_VISION_MODEL = 'gemini-2.0-flash';
-const DEFAULT_IMAGE_MODEL = 'gemini-2.0-flash-exp-image-generation';
-const DEFAULT_TIMEOUT_MS = 15_000;
+const DEFAULT_VISION_MODEL = 'gemini-2.5-flash';
+const DEFAULT_IMAGE_MODEL = 'gemini-2.5-flash-image';
+const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_COOLDOWN_MS = 5 * 60 * 1000;
 
 export interface GeminiPhotoReworkerOptions {
