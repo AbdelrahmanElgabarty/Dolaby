@@ -6,6 +6,7 @@ import {
   ArchiveRestore,
   Camera,
   Check,
+  Droplets,
   Edit3,
   Loader2,
   Sparkles,
@@ -43,7 +44,7 @@ export function ItemInspectorPanel({
   variant = 'drawer',
 }: ItemInspectorPanelProps) {
   const { lang, isOnline, t } = useUiStore();
-  const { wearLogs, updateItem, deleteItem, uploadItemPhoto, pollItemPhoto, logWear } =
+  const { wearLogs, updateItem, setItemStatus, deleteItem, uploadItemPhoto, pollItemPhoto, logWear } =
     useWardrobeStore();
 
   const [photoView, setPhotoView] = useState<'flatlay' | 'original'>('flatlay');
@@ -52,6 +53,7 @@ export function ItemInspectorPanel({
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
   const [wearing, setWearing] = useState(false);
+  const [togglingStatus, setTogglingStatus] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pollingStopRef = useRef(false);
 
@@ -390,6 +392,43 @@ export function ItemInspectorPanel({
                 <Edit3 className="h-4 w-4" />
               </button>
             </div>
+
+            {/* Lightweight 1-tap Clean / Dirty toggle */}
+            <button
+              type="button"
+              disabled={togglingStatus}
+              onClick={async () => {
+                const nextStatus = item.status === 'dirty' ? 'clean' : 'dirty';
+                setTogglingStatus(true);
+                try {
+                  await setItemStatus(item.id, nextStatus);
+                  toast.success(
+                    nextStatus === 'dirty' ? t('item.markedDirty') : t('item.markedClean')
+                  );
+                } catch (err) {
+                  toast.error(err instanceof ApiError ? err.message : t('error.generic'));
+                } finally {
+                  setTogglingStatus(false);
+                }
+              }}
+              className={cn(
+                'flex w-full items-center justify-center gap-2 rounded-2xl border py-2.5 text-[13px] font-semibold transition active:scale-[0.98] disabled:opacity-60',
+                item.status === 'dirty'
+                  ? 'border-[var(--accent-sage)]/40 bg-[var(--accent-sage-soft)] text-[var(--accent-sage)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
+              )}
+            >
+              {togglingStatus ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : item.status === 'dirty' ? (
+                <Check className="h-4 w-4" />
+              ) : (
+                <Droplets className="h-4 w-4" />
+              )}
+              <span>
+                {item.status === 'dirty' ? t('item.markClean') : t('item.markDirty')}
+              </span>
+            </button>
 
             {/* Ownership KPIs */}
             <div className="grid grid-cols-3 gap-2">

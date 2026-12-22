@@ -32,6 +32,7 @@ export function ClosetView() {
   const [query, setQuery] = useState('');
   const [slotFilter, setSlotFilter] = useState<SlotFilter>('all');
   const [seasonFilter, setSeasonFilter] = useState<string>('all');
+  const [dirtyOnly, setDirtyOnly] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
 
   const selectedItem = useMemo(() => {
@@ -54,10 +55,17 @@ export function ClosetView() {
   }, [wearLogs]);
 
   const sourceList = showArchived ? archivedItems : items;
+  const dirtyCount = useMemo(
+    () => sourceList.filter((item) => item.status === 'dirty').length,
+    [sourceList]
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return sourceList.filter((item) => {
+      if (dirtyOnly && item.status !== 'dirty') {
+        return false;
+      }
       if (slotFilter !== 'all' && getSlotOfCategory(item.category) !== slotFilter) {
         return false;
       }
@@ -82,7 +90,7 @@ export function ClosetView() {
       }
       return true;
     });
-  }, [sourceList, slotFilter, seasonFilter, query]);
+  }, [sourceList, dirtyOnly, slotFilter, seasonFilter, query]);
 
   const filterPills: Array<{ id: SlotFilter; label: string }> = [
     { id: 'all', label: t('common.all') },
@@ -94,7 +102,8 @@ export function ClosetView() {
     { id: 'full', label: t('closet.filterFull') },
   ];
 
-  const hasActiveFilters = query.trim().length > 0 || slotFilter !== 'all' || seasonFilter !== 'all';
+  const hasActiveFilters =
+    query.trim().length > 0 || slotFilter !== 'all' || seasonFilter !== 'all' || dirtyOnly;
   const inspectorOpen = isDesktop && selectedItem !== null;
 
   const gridColsClass = inspectorOpen
@@ -193,6 +202,21 @@ export function ClosetView() {
           {/* Season pills + mobile count */}
           <div className="flex items-center justify-between gap-2 lg:justify-end">
             <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+              {(dirtyCount > 0 || dirtyOnly) && (
+                <button
+                  type="button"
+                  onClick={() => setDirtyOnly((v) => !v)}
+                  aria-pressed={dirtyOnly}
+                  className={cn(
+                    'min-h-[34px] shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition active:scale-95',
+                    dirtyOnly
+                      ? 'border-[var(--accent-warm)] bg-[var(--accent-warm)] text-white'
+                      : 'border-[var(--accent-warm)]/35 bg-[var(--accent-warm-soft)] text-[var(--accent-warm)]'
+                  )}
+                >
+                  {t('closet.filterDirty')} ({dirtyCount})
+                </button>
+              )}
               {SEASONS.map((season) => (
                 <button
                   key={season}
@@ -259,6 +283,7 @@ export function ClosetView() {
                     setQuery('');
                     setSlotFilter('all');
                     setSeasonFilter('all');
+                    setDirtyOnly(false);
                   }}
                   className="mt-4 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] font-semibold"
                 >
@@ -307,6 +332,11 @@ export function ClosetView() {
                       {item.photoStatus === 'failed' && (
                         <span className="absolute start-2 top-2 rounded-full bg-[var(--accent-danger)] px-2 py-0.5 text-[10px] font-semibold text-white">
                           {t('closet.photoFailed')}
+                        </span>
+                      )}
+                      {item.status === 'dirty' && (
+                        <span className="absolute end-2 top-2 rounded-full bg-[var(--accent-warm)] px-2 py-0.5 text-[10px] font-semibold text-white shadow-sm">
+                          {t('closet.dirtyBadge')}
                         </span>
                       )}
                     </div>

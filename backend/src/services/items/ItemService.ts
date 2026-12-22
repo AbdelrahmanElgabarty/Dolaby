@@ -145,7 +145,20 @@ if (!data.fabric || !data.fabric.trim()) {
   async getById(id: number): Promise<Item | null> {//added
   return this.repo.findById(id);
   }
-    async updateStatus( //finds item and updates status
+  async toggleCleanDirty(
+    userId: number,
+    id: number,
+    status: ItemStatus.CLEAN | ItemStatus.DIRTY
+  ): Promise<Item> {
+    await this.ownedItem(userId, id);
+    const updated = await this.repo.updateStatus(id, status);
+    if (!updated) {
+      throw new NotFoundError(`Item with ID ${id} not found`);
+    }
+    return updated;
+  }
+
+  async updateStatus( //finds item and updates status
     id: number,
     status: ItemStatus
   ): Promise<Item> {

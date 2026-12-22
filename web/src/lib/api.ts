@@ -91,6 +91,7 @@ export interface ApiClient {
     get(id: number): Promise<Item>;
     create(payload: CreateItemPayload): Promise<Item>;
     update(id: number, patch: UpdateItemPayload): Promise<Item>;
+    setStatus(id: number, status: 'clean' | 'dirty'): Promise<Item>;
     remove(id: number): Promise<{ id: number }>;
     uploadPhoto(id: number, blob: Blob, filename: string): Promise<UploadPhotoResponse>;
   };
@@ -233,6 +234,8 @@ export function createApiClient(hooks: ApiClientHooks): ApiClient {
         request<Item>('/items', { method: 'POST', body: JSON.stringify(payload) }),
       update: (id, patch) =>
         request<Item>(`/items/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+      setStatus: (id, status) =>
+        request<Item>(`/items/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
       remove: (id) => request<{ id: number }>(`/items/${id}`, { method: 'DELETE' }),
       uploadPhoto(id, blob, filename) {
         const form = new FormData();

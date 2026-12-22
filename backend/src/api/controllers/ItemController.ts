@@ -75,6 +75,20 @@ export class ItemController {
     }
   };
 
+  setStatus = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = this.itemId(req);
+      const rawStatus = req.body && typeof req.body === 'object' ? (req.body as { status?: unknown }).status : undefined;
+      if (rawStatus !== ItemStatus.CLEAN && rawStatus !== ItemStatus.DIRTY) {
+        throw new ValidationError('Status must be either "clean" or "dirty".');
+      }
+      const item = await this.service.toggleCleanDirty(this.userId(req), id, rawStatus);
+      res.json(item);
+    } catch (err) {
+      next(err);
+    }
+  };
+
   remove = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = this.itemId(req);

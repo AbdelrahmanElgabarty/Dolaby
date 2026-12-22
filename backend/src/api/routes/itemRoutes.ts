@@ -20,6 +20,7 @@ export function itemRoutes(
   router.post('/', controller.create);
   router.get('/:id', controller.getById);
   router.patch('/:id', controller.update);
+  router.patch('/:id/status', controller.setStatus);
   router.delete('/:id', controller.remove);
 
   const photoMiddlewares: RequestHandler[] = [];
