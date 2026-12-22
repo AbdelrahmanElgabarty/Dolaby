@@ -37,6 +37,7 @@ import { createWearLogModule } from './services/wearlog/wearLogModule';
 import { createAnalyticsModule } from './services/analytics/analyticsModule';
 import { createAuthModule } from './services/auth/authModule';
 import { createMediaModule } from './services/media/mediaModule';
+import { InMemoryImageStorage } from './services/media/InMemoryImageStorage';
 import { IImageStorage } from './services/media/IImageStorage';
 import { IPhotoReworker } from './services/media/IPhotoReworker';
 import { IPhotoJobRepository } from './repositories/interfaces/IPhotoJobRepository';
@@ -66,6 +67,38 @@ function frontendDir(): string {
   return candidates.find((dir) => fs.existsSync(dir)) ?? candidates[0];
 }
 
+function webDistDir(): string | null {
+  const candidates = [path.resolve(__dirname, '../../web/dist'), path.resolve(__dirname, '../../../web/dist')];
+  return candidates.find((dir) => fs.existsSync(path.join(dir, 'index.html'))) ?? null;
+}
+
+function staticRootConfig(): { dir: string; isSpa: boolean } {
+  if (process.env.NODE_ENV === 'production') {
+    const dist = webDistDir();
+    if (dist) return { dir: dist, isSpa: true };
+  }
+  return { dir: frontendDir(), isSpa: false };
+}
+
+const API_PATH_PREFIXES = [
+  '/auth',
+  '/items',
+  '/outfits',
+  '/wearlog',
+  '/analytics',
+  '/health',
+  '/media',
+  '/laundry',
+  '/ironing',
+  '/recurring-tasks',
+  '/occurrences',
+  '/reminders',
+];
+
+function isApiPath(pathname: string): boolean {
+  return API_PATH_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
 export function createApp(options: CreateAppOptions = {}) {
   const app = express();
   app.use(
@@ -73,9 +106,13 @@ export function createApp(options: CreateAppOptions = {}) {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          imgSrc: ["'self'", 'data:', 'https:'],
-          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
           scriptSrc: ["'self'"],
+          connectSrc: ["'self'", 'https:'],
+          workerSrc: ["'self'", 'blob:'],
+          manifestSrc: ["'self'"],
         },
       },
     })
@@ -83,7 +120,8 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use(createCorsMiddleware(process.env.CORS_ORIGIN));
   app.use(cookieParser());
   app.use(express.json());
-  app.use(express.static(frontendDir()));
+  const staticRoot = staticRootConfig();
+  app.use(express.static(staticRoot.dir));
 
   const useRateLimit = options.enableRateLimit ?? process.env.NODE_ENV !== 'test';
   if (useRateLimit) {
@@ -112,26 +150,63 @@ export function createApp(options: CreateAppOptions = {}) {
   });
   app.use('/auth', auth.router);
 
-  // Everything below needs a valid token. /health and /auth stay public.
-  app.get('/health', (_req, res) => res.json({ status: 'ok' }));
-  app.use(auth.authenticate);
-
-  // Wiring (composition root): each module adds its repo -> service -> controller here.
+  // Wiring for items & media is initialized before auth so local dev InMemoryImageStorage
+  // can serve /media/* images to <img> tags (which cannot send Authorization headers).
   const itemRepo = options.pg
     ? new PgItemRepository(options.pg)
     : options.db
       ? new SqliteItemRepository(options.db)
       : new InMemoryItemRepository();
   const itemService = new ItemService(itemRepo);
+  const localMediaBaseUrl = process.env.LOCAL_MEDIA_BASE_URL ?? '/media';
   const media = createMediaModule({
     items: itemRepo,
     pg: options.pg,
     clock: options.clock,
     storage: options.storage,
+    localMediaBaseUrl,
     photoJobRepo: options.photoJobRepo,
     reworker: options.photoReworker,
   });
   app.locals.mediaWorker = media.worker;
+
+  if (media.storage instanceof InMemoryImageStorage) {
+    const inMemoryStorage = media.storage;
+    app.use('/media', async (req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        next();
+        return;
+      }
+      let key: string;
+      try {
+        key = decodeURIComponent(req.path).replace(/^\/+/, '');
+      } catch {
+        res.status(400).end();
+        return;
+      }
+      if (!key || key.includes('..') || key.includes('\0')) {
+        res.status(400).end();
+        return;
+      }
+      try {
+        const bytes = await inMemoryStorage.get(key);
+        if (!bytes) {
+          res.status(404).end();
+          return;
+        }
+        res.setHeader('Content-Type', inMemoryStorage.getContentType(key) ?? 'image/webp');
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.send(bytes);
+      } catch (err) {
+        next(err);
+      }
+    });
+  }
+
+  // Everything below needs a valid token. /health, /auth, and local /media stay public.
+  app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+  app.use(auth.authenticate);
+
   const photoRateLimiter = useRateLimit
     ? rateLimit({
         windowMs: 15 * 60 * 1000,
@@ -192,6 +267,17 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use('/recurring-tasks', recurring.taskRouter);
   app.use('/occurrences', recurring.occurrenceRouter);
   app.use('/reminders', recurring.reminderRouter);
+
+  if (staticRoot.isSpa) {
+    const indexPath = path.join(staticRoot.dir, 'index.html');
+    app.use((req, res, next) => {
+      if ((req.method === 'GET' || req.method === 'HEAD') && !isApiPath(req.path)) {
+        res.sendFile(indexPath);
+        return;
+      }
+      next();
+    });
+  }
 
   app.use((_req, res) => {
     res.status(404).json({ error: { message: 'Not found' } });
