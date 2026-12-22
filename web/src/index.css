@@ -150,12 +150,11 @@ html.theme-switching *::after {
 }
 
 .studio-image-matte {
-  background-color: #f4f3ef;
+  background-color: #ffffff;
 }
 
 .dark .studio-image-matte {
-  background-color: #e9e6de;
-  padding: 6px;
+  background-color: #ffffff;
 }
 
 .dock-surface {

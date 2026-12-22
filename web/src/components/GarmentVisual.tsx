@@ -122,7 +122,7 @@ export function GarmentVisual({
           decoding="async"
           onError={() => setImgFailed(true)}
           className={cn(
-            'h-full w-full rounded-xl transition-opacity duration-200',
+            'h-full w-full transition-opacity duration-200',
             variant === 'original' ? 'object-cover' : 'object-contain'
           )}
         />

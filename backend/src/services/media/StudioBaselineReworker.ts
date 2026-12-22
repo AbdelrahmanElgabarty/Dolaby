@@ -5,7 +5,7 @@ import { extractPaletteFromImage } from './paletteExtractor';
 const CANVAS_SIZE = 1024;
 const INNER_MAX_SIZE = 860;
 const THUMB_SIZE = 360;
-const STUDIO_BG = { r: 244, g: 243, b: 239, alpha: 1 };
+const STUDIO_BG = { r: 255, g: 255, b: 255, alpha: 1 };
 
 function colorDistance(r1: number, g1: number, b1: number, r2: number, g2: number, b2: number): number {
   const dr = r1 - r2;
