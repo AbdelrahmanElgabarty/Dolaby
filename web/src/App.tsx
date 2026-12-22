@@ -118,7 +118,7 @@ export function App() {
       ) : status === 'anonymous' ? (
         <AuthScreen />
       ) : (
-        <div className="flex min-h-dvh flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] lg:ps-[236px] xl:ps-[252px]">
+        <div className="flex min-h-dvh flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] md:ps-[76px] lg:ps-[236px] xl:ps-[252px]">
           <DesktopRail />
           <AppHeader />
 

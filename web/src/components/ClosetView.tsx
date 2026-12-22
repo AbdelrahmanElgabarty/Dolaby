@@ -98,11 +98,11 @@ export function ClosetView() {
   const inspectorOpen = isDesktop && selectedItem !== null;
 
   const gridColsClass = inspectorOpen
-    ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4'
-    : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5';
+    ? 'grid-cols-[repeat(auto-fill,minmax(160px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(184px,1fr))]'
+    : 'grid-cols-[repeat(auto-fill,minmax(152px,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(188px,1fr))]';
 
   return (
-    <section className="mx-auto flex max-w-lg flex-col pt-3 lg:max-w-[1600px] lg:px-6 lg:pt-0 xl:px-8">
+    <section className="mx-auto flex max-w-lg flex-col pt-3 md:max-w-none md:px-5 lg:max-w-[1600px] lg:px-6 lg:pt-0 xl:px-8">
       {/* Sticky top filter & search toolbar — zero inline creation forms */}
       <div className="space-y-2.5 px-4 pb-3 lg:sticky lg:top-0 lg:z-20 lg:-mx-6 lg:space-y-3 lg:border-b lg:border-[var(--border-subtle)] lg:bg-[var(--bg-canvas)]/92 lg:px-6 lg:pb-3.5 lg:pt-5 lg:backdrop-blur-xl xl:-mx-8 xl:px-8">
         <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">

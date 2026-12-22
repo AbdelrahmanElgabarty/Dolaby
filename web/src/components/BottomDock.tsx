@@ -45,7 +45,7 @@ export function BottomDock() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="safe-pb-dock pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden"
+      className="safe-pb-dock pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 md:hidden"
     >
       <div className="dock-surface pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-1 rounded-[26px] px-2 py-1.5">
         <NavItem tab="studio" label={t('nav.studio')} Icon={Camera} />
