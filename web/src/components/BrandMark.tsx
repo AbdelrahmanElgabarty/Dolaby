@@ -9,7 +9,7 @@ export function BrandMark({ size = 28, className }: BrandMarkProps) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-[var(--accent-ink)] shadow-xs',
+        'inline-flex shrink-0 items-center justify-center rounded-xl bg-[#12100E] text-[#F7F3EE] shadow-xs ring-1 ring-[#D4A574]/30',
         className
       )}
       style={{ width: size, height: size }}
@@ -34,7 +34,7 @@ export function BrandMark({ size = 28, className }: BrandMarkProps) {
           strokeWidth="2.1"
           strokeLinejoin="round"
         />
-        <circle cx="16" cy="27.2" r="1.2" fill="var(--accent-warm)" />
+        <circle cx="16" cy="27.2" r="1.4" fill="#D4A574" />
       </svg>
     </span>
   );
