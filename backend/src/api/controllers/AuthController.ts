@@ -109,6 +109,10 @@ export class AuthController {
 
   refresh = async (req: Request, res: Response, next: NextFunction) => {
     try {
+      if (process.env.COOKIE_SAMESITE !== 'none' && req.headers['sec-fetch-site'] === 'cross-site') {
+        res.status(403).json({ error: { message: 'Cross-site request blocked' } });
+        return;
+      }
       const raw = (req.cookies as Record<string, string | undefined> | undefined)?.[
         REFRESH_COOKIE_NAME
       ];
@@ -124,6 +128,10 @@ export class AuthController {
 
   logout = async (req: Request, res: Response, next: NextFunction) => {
     try {
+      if (process.env.COOKIE_SAMESITE !== 'none' && req.headers['sec-fetch-site'] === 'cross-site') {
+        res.status(403).json({ error: { message: 'Cross-site request blocked' } });
+        return;
+      }
       const raw = (req.cookies as Record<string, string | undefined> | undefined)?.[
         REFRESH_COOKIE_NAME
       ];
