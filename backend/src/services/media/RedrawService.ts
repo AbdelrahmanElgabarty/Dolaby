@@ -39,6 +39,23 @@ export class RedrawService {
       .map((i) => ({ id: i.id, photo: i.originalPhotoUrl! }));
   }
 
+  /** Returns the original photo bytes for an allowed, ready item so agents restricted to the app host can fetch it. */
+  async getSourcePhoto(itemId: number): Promise<{ bytes: Buffer; contentType: string }> {
+    const item = await this.ready(itemId);
+    const key = this.storage.keyFromUrl(item.originalPhotoUrl!);
+    if (!key || !key.startsWith(`users/${item.userId}/items/${itemId}/`)) {
+      throw new NotFoundError(`Item with ID ${itemId} not found`);
+    }
+    const bytes = await this.storage.get(key);
+    if (!bytes) throw new NotFoundError(`Source photo for item ${itemId} not found`);
+    const contentType = key.endsWith('.png')
+      ? 'image/png'
+      : key.endsWith('.jpg') || key.endsWith('.jpeg')
+        ? 'image/jpeg'
+        : 'image/webp';
+    return { bytes, contentType };
+  }
+
   /** Swaps in a redrawn picture, only if it was made from the photo the item still has. */
   async submit(itemId: number, photo: string, image: Buffer): Promise<Item> {
     const normalized = await validateAndStripImage(image);

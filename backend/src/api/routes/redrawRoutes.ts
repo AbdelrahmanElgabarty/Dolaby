@@ -35,6 +35,12 @@ export function redrawRoutes(service: RedrawService): Router {
   router.get('/', async (_req: Request, res: Response) => {
     res.json({ items: await service.pending() });
   });
+  router.get('/:id/photo', async (req: Request, res: Response) => {
+    const { bytes, contentType } = await service.getSourcePhoto(itemId(req));
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(bytes);
+  });
   router.post('/:id', upload.single('image'), async (req, res) => {
     const photo = req.body?.photo;
     if (!req.file || typeof photo !== 'string') throw new ValidationError('Send "image" (file) and "photo" (text)');
