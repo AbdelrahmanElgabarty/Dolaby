@@ -134,6 +134,10 @@ export function normalizeColor(raw: string): string {
   return COLOR_ALIASES[key] ?? COLOR_ALIASES[baseColor] ?? baseColor;
 }
 
+export function isNeutralColor(raw: string): boolean {
+  return NEUTRAL_COLORS.has(normalizeColor(raw));
+}
+
 export function colorsMatch(first: string, second: string): boolean {
   const a = normalizeColor(first);
   const b = normalizeColor(second);

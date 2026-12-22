@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { errorHandler } from './api/middleware/errorHandler';
+import { createCorsMiddleware } from './api/middleware/cors';
 import { ItemController } from './api/controllers/ItemController';
 import { itemRoutes } from './api/routes/itemRoutes';
 import { InMemoryItemRepository } from './repositories/implementations/InMemoryItemRepository';
@@ -33,6 +34,7 @@ import fs from 'fs';
 import path from 'path';
 import { createOutfitModule } from './services/outfits/outfitModule';
 import { createWearLogModule } from './services/wearlog/wearLogModule';
+import { createAnalyticsModule } from './services/analytics/analyticsModule';
 import { createAuthModule } from './services/auth/authModule';
 import { createMediaModule } from './services/media/mediaModule';
 import { IImageStorage } from './services/media/IImageStorage';
@@ -78,6 +80,7 @@ export function createApp(options: CreateAppOptions = {}) {
       },
     })
   );
+  app.use(createCorsMiddleware(process.env.CORS_ORIGIN));
   app.use(cookieParser());
   app.use(express.json());
   app.use(express.static(frontendDir()));
@@ -169,6 +172,12 @@ export function createApp(options: CreateAppOptions = {}) {
     itemService.registerCleaner(cleaner);
   }
   app.use('/wearlog', wearLog.router);
+  const analytics = createAnalyticsModule({
+    items: itemService,
+    wearLogs: wearLog.service,
+    clock: options.clock ?? new SystemClock(),
+  });
+  app.use('/analytics', analytics.router);
 
   const recurring =
     options.recurring ??

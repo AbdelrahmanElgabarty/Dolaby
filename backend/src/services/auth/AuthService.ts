@@ -11,7 +11,7 @@ import { TokenService } from './TokenService';
 
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const REFRESH_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 
 function hashToken(raw: string): string {
   return crypto.createHash('sha256').update(raw).digest('hex');
