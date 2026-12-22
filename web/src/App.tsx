@@ -114,9 +114,9 @@ export function App() {
 
       {status === 'booting' ? (
         <div className="flex min-h-dvh flex-col items-center justify-center bg-[var(--bg-canvas)]">
-          <div className="flex flex-col items-center gap-3">
-            <BrandMark size={54} className="rounded-2xl" />
-            <span className="text-[14px] font-semibold tracking-tight text-[var(--ink-secondary)] opacity-80">
+          <div className="flex flex-col items-center gap-2.5">
+            <BrandMark size={38} className="rounded-xl" />
+            <span className="text-[13px] font-semibold tracking-tight text-[var(--ink-secondary)] opacity-80">
               {useUiStore.getState().t('app.name')}
             </span>
           </div>
