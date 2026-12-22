@@ -3,6 +3,7 @@ import {
   CloudOff,
   Globe,
   Grid2x2,
+  Home,
   Moon,
   Plus,
   RefreshCw,
@@ -39,6 +40,7 @@ export function DesktopRail() {
   const syncAll = useWardrobeStore((s) => s.syncAll);
 
   const navItems: Array<{ tab: AppTab; label: string; Icon: typeof Camera; count?: number }> = [
+    { tab: 'home', label: t('nav.home'), Icon: Home },
     { tab: 'studio', label: t('nav.studio'), Icon: Camera },
     { tab: 'closet', label: t('nav.closet'), Icon: Grid2x2, count: itemsCount },
     { tab: 'insights', label: t('nav.insights'), Icon: TrendingUp },

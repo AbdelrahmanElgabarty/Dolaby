@@ -30,14 +30,14 @@ interface UiState {
 const TAB_STORAGE_KEY = 'dolaby:activeTab';
 
 function readStoredTab(): AppTab {
-  if (typeof window === 'undefined') return 'studio';
+  if (typeof window === 'undefined') return 'home';
   try {
     const raw = window.sessionStorage.getItem(TAB_STORAGE_KEY);
-    if (raw === 'studio' || raw === 'closet' || raw === 'insights') return raw;
+    if (raw === 'home' || raw === 'studio' || raw === 'closet' || raw === 'insights') return raw;
   } catch {
     // Ignore storage access errors in private browsing.
   }
-  return 'studio';
+  return 'home';
 }
 
 const initialTab = readStoredTab();

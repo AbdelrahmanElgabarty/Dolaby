@@ -1,11 +1,11 @@
-import { Camera, Grid2x2, Plus, TrendingUp, User } from 'lucide-react';
+import { Camera, Grid2x2, Home, Plus, TrendingUp } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../lib/cn';
 import type { AppTab } from '../lib/types';
 import { useUiStore } from '../store/useUiStore';
 
 export function BottomDock() {
-  const { activeTab, setActiveTab, setSnapOpen, setProfileOpen, t } = useUiStore();
+  const { activeTab, setActiveTab, setSnapOpen, t } = useUiStore();
 
   const NavItem = ({
     tab,
@@ -49,8 +49,8 @@ export function BottomDock() {
       className="safe-pb-dock pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 md:hidden"
     >
       <div className="dock-surface pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-1 rounded-[26px] px-2 py-1.5">
+        <NavItem tab="home" label={t('nav.home')} Icon={Home} />
         <NavItem tab="studio" label={t('nav.studio')} Icon={Camera} />
-        <NavItem tab="closet" label={t('nav.closet')} Icon={Grid2x2} />
 
         <div className="flex shrink-0 flex-col items-center px-1.5">
           <motion.button
@@ -67,16 +67,8 @@ export function BottomDock() {
           </span>
         </div>
 
+        <NavItem tab="closet" label={t('nav.closet')} Icon={Grid2x2} />
         <NavItem tab="insights" label={t('nav.insights')} Icon={TrendingUp} />
-
-        <button
-          type="button"
-          onClick={() => setProfileOpen(true)}
-          className="relative flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-medium text-[var(--ink-tertiary)] transition hover:text-[var(--ink-secondary)] active:scale-95"
-        >
-          <User className="h-[19px] w-[19px]" strokeWidth={1.75} />
-          <span className="leading-none">{t('nav.profile')}</span>
-        </button>
       </div>
     </nav>
   );

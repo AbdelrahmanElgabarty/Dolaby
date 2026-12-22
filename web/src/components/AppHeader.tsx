@@ -22,11 +22,13 @@ export function AppHeader() {
   const syncAll = useWardrobeStore((s) => s.syncAll);
 
   const pageTitle =
-    activeTab === 'studio'
+    activeTab === 'home'
       ? t('app.name')
-      : activeTab === 'closet'
-        ? t('nav.closet')
-        : t('nav.insights');
+      : activeTab === 'studio'
+        ? t('nav.studio')
+        : activeTab === 'closet'
+          ? t('nav.closet')
+          : t('nav.insights');
 
   const initial = (user?.name || user?.email || 'D').slice(0, 1).toUpperCase();
 

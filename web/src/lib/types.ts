@@ -263,4 +263,4 @@ export interface AuthResponse {
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type Language = 'en' | 'ar' | 'ar-EG';
-export type AppTab = 'studio' | 'closet' | 'insights';
+export type AppTab = 'home' | 'studio' | 'closet' | 'insights';

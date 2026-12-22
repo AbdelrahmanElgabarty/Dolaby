@@ -8,6 +8,7 @@ import { BrandMark } from './components/BrandMark';
 import { ClosetView } from './components/ClosetView';
 import { DesktopRail } from './components/DesktopRail';
 import { ExitConfirmModal } from './components/ExitConfirmModal';
+import { HomeView } from './components/HomeView';
 import { InsightsView } from './components/InsightsView';
 import { ItemDetailSheet } from './components/ItemDetailSheet';
 import { ProfileSheet } from './components/ProfileSheet';
@@ -150,6 +151,7 @@ export function App() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
               >
+                {activeTab === 'home' && <HomeView />}
                 {activeTab === 'studio' && <StudioView />}
                 {activeTab === 'closet' && <ClosetView />}
                 {activeTab === 'insights' && <InsightsView />}

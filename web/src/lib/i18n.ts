@@ -76,6 +76,7 @@ export const EN = {
   'common.currency': '${value}',
 
   // Nav dock & desktop rail
+  'nav.home': 'Home',
   'nav.studio': 'Studio',
   'nav.closet': 'Closet',
   'nav.snap': 'Snap',
@@ -407,6 +408,7 @@ export const AR: Record<TranslationKey, string> = {
   'common.currency': '{value} $',
 
   // Nav dock & desktop rail
+  'nav.home': 'الرئيسية',
   'nav.studio': 'الاستوديو',
   'nav.closet': 'الخزانة',
   'nav.snap': 'تصوير',
@@ -736,6 +738,7 @@ export const AR_EG: Record<TranslationKey, string> = {
   'common.currency': '{value} $',
 
   // Nav dock & desktop rail
+  'nav.home': 'الرئيسية',
   'nav.studio': 'الاستوديو',
   'nav.closet': 'الدولاب',
   'nav.snap': 'صوّر',
