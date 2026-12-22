@@ -146,6 +146,12 @@
   padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
 }
 
+@media (min-width: 1024px) {
+  .safe-pb-content {
+    padding-bottom: 2.5rem;
+  }
+}
+
 /* Vaul overlay and drawer layering */
 [data-vaul-overlay] {
   background-color: rgba(15, 14, 13, 0.45);

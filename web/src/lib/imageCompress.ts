@@ -153,3 +153,36 @@ export function buildUploadFileName(baseName: string, extension: string): string
     .slice(0, 40);
   return `${safeBase || 'garment'}.${extension}`;
 }
+
+export const ACCEPTED_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+
+const ACCEPTED_IMAGE_EXT_RE = /\.(jpe?g|png|webp)$/i;
+
+export function filterAcceptedImageFiles(input: ArrayLike<File>): {
+  accepted: File[];
+  rejectedCount: number;
+} {
+  const accepted: File[] = [];
+  let rejectedCount = 0;
+
+  for (let i = 0; i < input.length; i += 1) {
+    const file = input[i];
+    if (!file) continue;
+    const type = (file.type || '').trim().toLowerCase();
+    const isValidMime = ACCEPTED_IMAGE_MIME_TYPES.has(type);
+    const isValidFallbackExt = type === '' && ACCEPTED_IMAGE_EXT_RE.test(file.name || '');
+
+    if (isValidMime || isValidFallbackExt) {
+      accepted.push(file);
+    } else {
+      rejectedCount += 1;
+    }
+  }
+
+  return { accepted, rejectedCount };
+}

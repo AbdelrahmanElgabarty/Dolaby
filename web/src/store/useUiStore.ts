@@ -43,7 +43,11 @@ export const useUiStore = create<UiState>((set, get) => ({
   isSyncing: false,
   lastSyncedAt: null,
 
-  setActiveTab: (activeTab) => set({ activeTab }),
+  setActiveTab: (activeTab) =>
+    set((state) => ({
+      activeTab,
+      selectedItemId: state.activeTab !== activeTab ? null : state.selectedItemId,
+    })),
   setSnapOpen: (snapOpen) => set({ snapOpen }),
   openItem: (selectedItemId) => set({ selectedItemId }),
   setProfileOpen: (profileOpen) => set({ profileOpen }),
