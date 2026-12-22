@@ -37,6 +37,8 @@ import { createWearLogModule } from './services/wearlog/wearLogModule';
 import { createAnalyticsModule } from './services/analytics/analyticsModule';
 import { createAuthModule } from './services/auth/authModule';
 import { createMediaModule } from './services/media/mediaModule';
+import { redrawRoutes } from './api/routes/redrawRoutes';
+import { RedrawService } from './services/media/RedrawService';
 import { InMemoryImageStorage } from './services/media/InMemoryImageStorage';
 import { IImageStorage } from './services/media/IImageStorage';
 import { IPhotoReworker } from './services/media/IPhotoReworker';
@@ -88,6 +90,7 @@ const API_PATH_PREFIXES = [
   '/analytics',
   '/health',
   '/media',
+  '/redraw',
   '/laundry',
   '/ironing',
   '/recurring-tasks',
@@ -209,6 +212,28 @@ export function createApp(options: CreateAppOptions = {}) {
 
   // Everything below needs a valid token. /health, /auth, and local /media stay public.
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+  // Picture handoff for the batch redraw. It has its own key, so it sits before user logins.
+  if ('findAwaitingRedraw' in itemRepo) {
+    const allowlistRaw = process.env.REDRAW_ALLOWLIST_EMAILS?.trim() ?? '';
+    const allowlist = allowlistRaw
+      ? new Set(
+          allowlistRaw
+            .split(',')
+            .map((e) => e.trim().toLowerCase())
+            .filter(Boolean)
+        )
+      : null;
+    const isUserAllowed = allowlist
+      ? async (userId: number) => {
+          const user = await auth.userRepo.findById(userId);
+          return user !== null && allowlist.has(user.email.trim().toLowerCase());
+        }
+      : undefined;
+    app.use(
+      '/redraw',
+      redrawRoutes(new RedrawService(itemRepo, itemRepo, media.storage, media.jobRepo, isUserAllowed))
+    );
+  }
   app.use(auth.authenticate);
 
   const photoRateLimiter = useRateLimit

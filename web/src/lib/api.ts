@@ -93,7 +93,7 @@ export interface ApiClient {
     update(id: number, patch: UpdateItemPayload): Promise<Item>;
     setStatus(id: number, status: 'clean' | 'dirty'): Promise<Item>;
     remove(id: number): Promise<{ id: number }>;
-    uploadPhoto(id: number, blob: Blob, filename: string): Promise<UploadPhotoResponse>;
+    uploadPhoto(id: number, blob: Blob, filename: string, source?: Blob): Promise<UploadPhotoResponse>;
   };
   outfits: {
     list(): Promise<OutfitWithItems[]>;
@@ -237,9 +237,10 @@ export function createApiClient(hooks: ApiClientHooks): ApiClient {
       setStatus: (id, status) =>
         request<Item>(`/items/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
       remove: (id) => request<{ id: number }>(`/items/${id}`, { method: 'DELETE' }),
-      uploadPhoto(id, blob, filename) {
+      uploadPhoto(id, blob, filename, source) {
         const form = new FormData();
         form.append('photo', blob, filename);
+        if (source && blob.size + source.size < 4_000_000) form.append('source', source, 'source.jpg');
         return request<UploadPhotoResponse>(`/items/${id}/photo`, {
           method: 'POST',
           body: form,

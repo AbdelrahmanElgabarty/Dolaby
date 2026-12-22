@@ -17,6 +17,7 @@ import { initUserSchema } from '../../repositories/implementations/sqlite/userSc
 import { IUserRepository } from '../../repositories/interfaces/IUserRepository';
 import { AttemptLimiter } from './AttemptLimiter';
 import { AuthService } from './AuthService';
+import { InMemoryLoginAttemptLimiter, PgLoginAttemptLimiter } from './LoginAttemptLimiter';
 import { PasskeyService } from './PasskeyService';
 import { PasswordHasher } from './PasswordHasher';
 import { TokenService } from './TokenService';
@@ -33,6 +34,7 @@ export interface AuthModuleOptions {
 export interface AuthModule {
   router: Router; // the /auth routes; register and login are public, /me checks the token itself
   authenticate: RequestHandler; // goes in front of every protected router
+  userRepo: IUserRepository;
 }
 
 // Postgres > SQLite > InMemory.
@@ -62,18 +64,21 @@ export function createAuthModule({
 }: AuthModuleOptions): AuthModule {
   const tokens = new TokenService(secret, accessTtlSeconds);
   const userRepo = createUserRepository(db, pg);
+  const loginLimiter = pg ? new PgLoginAttemptLimiter(pg, clock) : new InMemoryLoginAttemptLimiter(clock);
   const service = new AuthService(
     userRepo,
     new PasswordHasher(hashRounds),
     tokens,
     new AttemptLimiter(clock),
     createRefreshTokenRepository(pg),
-    clock
+    clock,
+    loginLimiter
   );
   const passkeys = new PasskeyService(pg, userRepo, service, clock);
   const requireToken = authenticate(tokens);
   return {
     router: authRoutes(new AuthController(service, passkeys), requireToken),
     authenticate: requireToken,
+    userRepo,
   };
 }

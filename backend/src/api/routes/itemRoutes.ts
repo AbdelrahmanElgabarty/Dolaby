@@ -7,9 +7,12 @@ const uploadSinglePhoto = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: MAX_PHOTO_BYTES,
-    files: 1,
+    files: 2,
   },
-}).single('photo');
+}).fields([
+  { name: 'photo', maxCount: 1 },
+  { name: 'source', maxCount: 1 },
+]);
 
 export function itemRoutes(
   controller: ItemController,

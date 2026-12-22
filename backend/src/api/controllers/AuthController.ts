@@ -107,7 +107,16 @@ export class AuthController {
   updateMe = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = currentUserId(req);
-      res.json(await this.service.updateAccount(userId, accountChangesFrom(req.body)));
+      const changes = accountChangesFrom(req.body);
+      const account = await this.service.updateAccount(userId, changes);
+      // F2: Password change revoked all prior refresh tokens; issue a fresh session for this device.
+      if (changes.newPassword !== undefined) {
+        const session = await this.service.issueSessionForUserId(userId);
+        if (session.refreshToken) {
+          setRefreshCookie(res, session.refreshToken);
+        }
+      }
+      res.json(account);
     } catch (err) {
       next(err);
     }

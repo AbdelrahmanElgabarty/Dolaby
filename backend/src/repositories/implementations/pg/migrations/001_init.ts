@@ -195,6 +195,17 @@ export const PG_MIGRATIONS: PgMigration[] = [
       ALTER TABLE items ADD COLUMN style_vibe TEXT;
     `,
   },
+  {
+    id: '005_login_attempts',
+    sql: `
+      CREATE TABLE IF NOT EXISTS login_attempts (
+        email TEXT PRIMARY KEY,
+        failures INTEGER NOT NULL DEFAULT 0,
+        window_started_at TIMESTAMPTZ NOT NULL,
+        locked_until TIMESTAMPTZ
+      );
+    `,
+  },
 ];
 
 export async function runPgMigrations(db: PgQueryable): Promise<void> {

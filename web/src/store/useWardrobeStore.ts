@@ -41,7 +41,7 @@ interface WardrobeState {
   updateItem: (id: number, patch: UpdateItemPayload) => Promise<Item>;
   setItemStatus: (id: number, status: 'clean' | 'dirty') => Promise<Item>;
   deleteItem: (id: number) => Promise<void>;
-  uploadItemPhoto: (id: number, blob: Blob, filename: string) => Promise<Item>;
+  uploadItemPhoto: (id: number, blob: Blob, filename: string, source?: Blob) => Promise<Item>;
   pollItemPhoto: (
     id: number,
     onUpdate?: (item: Item) => void,
@@ -248,8 +248,8 @@ export const useWardrobeStore = create<WardrobeState>((set, get) => ({
     void get().fetchSuggestions();
   },
 
-  uploadItemPhoto: async (id, blob, filename) => {
-    const res = await api.items.uploadPhoto(id, blob, filename);
+  uploadItemPhoto: async (id, blob, filename, source) => {
+    const res = await api.items.uploadPhoto(id, blob, filename, source);
     const { jobId: _jobId, ...item } = res;
     get().upsertItem(item);
     return item;

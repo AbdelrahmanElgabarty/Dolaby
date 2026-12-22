@@ -66,6 +66,12 @@ export class InMemoryItemRepository implements IItemRepository {
     return item;
   }
 
+  async findAwaitingRedraw(limit: number): Promise<Item[]> {
+    return this.items
+      .filter((i) => i.originalPhotoUrl && i.photoStatus === 'ready' && !i.photoUrl?.includes('/redrawn-'))
+      .slice(0, limit);
+  }
+
   async delete(id: number): Promise<boolean> {
     const before = this.items.length;
     this.items = this.items.filter((i) => i.id !== id);

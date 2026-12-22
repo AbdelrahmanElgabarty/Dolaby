@@ -56,12 +56,27 @@ if (!data.fabric || !data.fabric.trim()) {
     if (data.purchasePrice !== undefined && (!Number.isFinite(data.purchasePrice) || data.purchasePrice < 0)) {
       throw new ValidationError('Purchase price must be a non-negative number');
     }
+    // Defense-in-depth (F1): ignore any server-owned photo/analysis fields passed on create.
+    const {
+      originalPhotoUrl: _orig,
+      thumbnailUrl: _thumb,
+      photoStatus: _status,
+      photoError: _err,
+      primaryHex: _pHex,
+      secondaryHex: _sHex,
+      colorTemperature: _temp,
+      pattern: _pat,
+      fit: _fit,
+      formality: _form,
+      styleVibe: _vibe,
+      ...safeData
+    } = data;
     return this.repo.create({
-      ...data,
+      ...safeData,
       name: data.name.trim(),
       photoUrl: photoUrl ?? undefined,
       isArchived: data.isArchived ?? false,
-      photoStatus: data.photoStatus ?? (photoUrl ? 'ready' : 'none'),
+      photoStatus: photoUrl ? 'ready' : 'none',
     });
   }
 

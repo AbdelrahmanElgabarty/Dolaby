@@ -19,6 +19,21 @@ function median(values: number[]): number {
   return sorted[Math.floor(sorted.length / 2)];
 }
 
+/** Frames an AI product shot without recolouring it, padding with the image's own background colour. */
+export async function renderAiCanvas(input: Buffer): Promise<{ flatLayBuffer: Buffer; thumbnailBuffer: Buffer }> {
+  const corner = await sharp(input).removeAlpha().extract({ left: 0, top: 0, width: 4, height: 4 }).raw().toBuffer();
+  const background = { r: corner[0], g: corner[1], b: corner[2], alpha: 1 };
+  const flatLayBuffer = await sharp(input)
+    .resize({ width: CANVAS_SIZE, height: CANVAS_SIZE, fit: 'contain', background })
+    .webp({ quality: 90 })
+    .toBuffer();
+  const thumbnailBuffer = await sharp(flatLayBuffer)
+    .resize({ width: THUMB_SIZE, height: THUMB_SIZE, fit: 'cover' })
+    .webp({ quality: 80 })
+    .toBuffer();
+  return { flatLayBuffer, thumbnailBuffer };
+}
+
 /**
  * Lightweight edge-seeded flood-fill cutout for uniform backgrounds (white walls, bedsheets, floors).
  * Runs in a few ms on <=860px buffers with zero extra ML dependencies.
