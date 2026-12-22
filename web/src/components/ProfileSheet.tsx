@@ -1,0 +1,304 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Drawer } from 'vaul';
+import { Check, Cloud, Globe, Loader2, LogOut, Monitor, Moon, RefreshCw, Sun, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { cn } from '../lib/cn';
+import { ApiError } from '../lib/api';
+import { useAuthStore } from '../store/useAuthStore';
+import { useUiStore } from '../store/useUiStore';
+import { useWardrobeStore } from '../store/useWardrobeStore';
+import type { ThemeMode } from '../lib/types';
+
+export function ProfileSheet() {
+  const {
+    profileOpen,
+    setProfileOpen,
+    lang,
+    setLang,
+    theme,
+    setTheme,
+    isOnline,
+    isSyncing,
+    lastSyncedAt,
+    t,
+  } = useUiStore();
+  const { user, account, updateAccount, logout } = useAuthStore();
+  const { syncAll, reset } = useWardrobeStore();
+
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (profileOpen) {
+      setName(account?.name ?? user?.name ?? '');
+      setEmail(account?.email ?? user?.email ?? '');
+      setAvatarUrl(account?.avatarUrl ?? '');
+      setCurrentPassword('');
+      setNewPassword('');
+      setEditing(false);
+    }
+  }, [profileOpen, account, user]);
+
+  const handleSaveAccount = async (e: FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await updateAccount({
+        currentPassword,
+        name: name.trim(),
+        email: email.trim(),
+        avatarUrl: avatarUrl.trim() ? avatarUrl.trim() : null,
+        ...(newPassword ? { newPassword } : {}),
+      });
+      toast.success(t('auth.accountSaved'));
+      setEditing(false);
+      setCurrentPassword('');
+      setNewPassword('');
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : t('error.generic'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    reset();
+    setProfileOpen(false);
+    toast.success(t('auth.signedOut'));
+  };
+
+  const formattedSync = lastSyncedAt
+    ? new Date(lastSyncedAt).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '—';
+
+  const themeOptions: Array<{ value: ThemeMode; label: string; Icon: typeof Sun }> = [
+    { value: 'light', label: t('profile.light'), Icon: Sun },
+    { value: 'dark', label: t('profile.dark'), Icon: Moon },
+    { value: 'system', label: t('profile.system'), Icon: Monitor },
+  ];
+
+  return (
+    <Drawer.Root open={profileOpen} onOpenChange={setProfileOpen}>
+      <Drawer.Portal>
+        <Drawer.Overlay className="fixed inset-0 z-50" />
+        <Drawer.Content
+          aria-describedby={undefined}
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] max-w-lg flex-col rounded-t-[30px] border-t outline-none"
+        >
+          <div className="mx-auto mt-3 h-1.5 w-11 shrink-0 rounded-full bg-[var(--border-strong)]" />
+          <div className="flex items-center justify-between px-5 pb-3 pt-4">
+            <Drawer.Title className="text-[19px] font-semibold text-[var(--ink-primary)]">
+              {t('profile.title')}
+            </Drawer.Title>
+            <button
+              type="button"
+              onClick={() => setProfileOpen(false)}
+              aria-label={t('common.close')}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-muted)] text-[var(--ink-secondary)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="safe-pb-dock overflow-y-auto px-5 pb-8">
+            <div className="studio-frame mb-4 flex items-center gap-3.5 rounded-3xl p-4">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--accent-primary)] text-[20px] font-semibold text-[var(--accent-ink)]">
+                {account?.avatarUrl ? (
+                  <img src={account.avatarUrl} alt={user?.name || ''} className="h-full w-full object-cover" />
+                ) : (
+                  (user?.name || user?.email || 'D').slice(0, 1).toUpperCase()
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[16px] font-semibold text-[var(--ink-primary)]">
+                  {user?.name || user?.email}
+                </p>
+                <p className="truncate text-[13px] text-[var(--ink-secondary)]" dir="ltr">
+                  {user?.email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditing((v) => !v)}
+                className="shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[12px] font-semibold"
+              >
+                {editing ? t('common.cancel') : t('common.edit')}
+              </button>
+            </div>
+
+            {editing && (
+              <form
+                onSubmit={handleSaveAccount}
+                className="mb-5 space-y-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
+              >
+                <p className="text-[13px] font-semibold text-[var(--ink-primary)]">
+                  {t('profile.editAccount')}
+                </p>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t('auth.name')}
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[14px] outline-none"
+                />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t('auth.email')}
+                  dir="ltr"
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[14px] outline-none"
+                />
+                <input
+                  type="url"
+                  value={avatarUrl}
+                  onChange={(e) => setAvatarUrl(e.target.value)}
+                  placeholder={t('profile.avatarUrl')}
+                  dir="ltr"
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[14px] outline-none"
+                />
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder={t('profile.newPassword')}
+                  dir="ltr"
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[14px] outline-none"
+                />
+                <input
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder={t('profile.currentPassword')}
+                  dir="ltr"
+                  className="w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[14px] outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent-primary)] py-2.5 text-[14px] font-semibold text-[var(--accent-ink)] disabled:opacity-60"
+                >
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                  {t('common.save')}
+                </button>
+              </form>
+            )}
+
+            <div className="space-y-4">
+              <div>
+                <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[var(--ink-tertiary)]">
+                  {t('profile.appearance')}
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {themeOptions.map(({ value, label, Icon }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setTheme(value)}
+                      className={cn(
+                        'flex flex-col items-center gap-1.5 rounded-2xl border px-3 py-3 text-[12px] font-medium transition',
+                        theme === value
+                          ? 'border-[var(--ink-primary)] bg-[var(--bg-muted)] text-[var(--ink-primary)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--ink-tertiary)]">
+                  <Globe className="h-3.5 w-3.5" />
+                  {t('profile.language')}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLang('en')}
+                    className={cn(
+                      'rounded-2xl border px-4 py-2.5 text-[14px] font-semibold transition',
+                      lang === 'en'
+                        ? 'border-[var(--ink-primary)] bg-[var(--bg-muted)] text-[var(--ink-primary)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
+                    )}
+                  >
+                    {t('profile.english')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLang('ar')}
+                    className={cn(
+                      'rounded-2xl border px-4 py-2.5 text-[14px] font-semibold transition',
+                      lang === 'ar'
+                        ? 'border-[var(--ink-primary)] bg-[var(--bg-muted)] text-[var(--ink-primary)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
+                    )}
+                  >
+                    {t('profile.arabic')}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3">
+                <div className="flex items-center gap-2.5">
+                  <Cloud
+                    className={cn(
+                      'h-4 w-4',
+                      isOnline ? 'text-[var(--accent-sage)]' : 'text-[var(--accent-amber)]'
+                    )}
+                  />
+                  <div>
+                    <p className="text-[13px] font-semibold text-[var(--ink-primary)]">
+                      {t('profile.cloudSync')}
+                    </p>
+                    <p className="text-[11px] text-[var(--ink-secondary)]">
+                      {isOnline
+                        ? t('profile.lastSynced', { time: formattedSync })
+                        : t('common.offline')}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={!isOnline || isSyncing}
+                  onClick={() => void syncAll({ silent: true })}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[12px] font-medium disabled:opacity-50"
+                >
+                  <RefreshCw className={cn('h-3.5 w-3.5', isSyncing && 'animate-spin')} />
+                  {t('profile.syncNow')}
+                </button>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--accent-danger)]/25 bg-[var(--accent-danger-soft)] px-4 py-3 text-[14px] font-semibold text-[var(--accent-danger)] transition active:scale-[0.98]"
+                >
+                  <LogOut className="h-4 w-4 rtl:rotate-180" />
+                  <span>{t('auth.signOut')}</span>
+                </button>
+                <p className="mt-2 text-center text-[11px] text-[var(--ink-tertiary)]">
+                  {t('auth.signOutHint')}
+                </p>
+              </div>
+            </div>
+          </div>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
+  );
+}

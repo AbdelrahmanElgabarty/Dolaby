@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #f7f5f0;
+  --bg-surface: #ffffff;
+  --bg-studio: #f2efe9;
+  --bg-muted: #efece6;
+  --bg-elevated: rgba(255, 255, 255, 0.88);
+  --border-subtle: #e4dfd6;
+  --border-strong: #d4cdc1;
+  --ink-primary: #1c1917;
+  --ink-secondary: #6b655d;
+  --ink-tertiary: #958e84;
+  --accent-primary: #1c1917;
+  --accent-ink: #faf9f6;
+  --accent-warm: #c26d4a;
+  --accent-warm-soft: rgba(194, 109, 74, 0.12);
+  --accent-sage: #2f7351;
+  --accent-sage-soft: rgba(47, 115, 81, 0.12);
+  --accent-amber: #b4690e;
+  --accent-amber-soft: rgba(180, 105, 14, 0.12);
+  --accent-danger: #b43c32;
+  --accent-danger-soft: rgba(180, 60, 50, 0.12);
+  --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.04), 0 8px 24px -12px rgba(28, 25, 23, 0.09);
+  --shadow-dock: 0 12px 36px -8px rgba(28, 25, 23, 0.18), 0 2px 6px rgba(28, 25, 23, 0.06);
+  --font-latin: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.dark {
+  --bg-canvas: #0f0e0d;
+  --bg-surface: #181715;
+  --bg-studio: #24221e;
+  --bg-muted: #22201d;
+  --bg-elevated: rgba(24, 23, 21, 0.88);
+  --border-subtle: #2e2b27;
+  --border-strong: #3f3b35;
+  --ink-primary: #f5f2ec;
+  --ink-secondary: #a8a196;
+  --ink-tertiary: #797268;
+  --accent-primary: #f5f2ec;
+  --accent-ink: #161412;
+  --accent-warm: #df8a66;
+  --accent-warm-soft: rgba(223, 138, 102, 0.16);
+  --accent-sage: #5ea37b;
+  --accent-sage-soft: rgba(94, 163, 123, 0.16);
+  --accent-amber: #e2a24a;
+  --accent-amber-soft: rgba(226, 162, 74, 0.16);
+  --accent-danger: #e06d62;
+  --accent-danger-soft: rgba(224, 109, 98, 0.16);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 28px -12px rgba(0, 0, 0, 0.55);
+  --shadow-dock: 0 14px 40px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-latin);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: none;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html[lang="ar"] {
+    font-family: var(--font-arabic);
+    letter-spacing: 0;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    transition: background-color 220ms ease, color 220ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Soft studio framing so light flat-lay cutouts sit gracefully in dark mode */
+.studio-frame {
+  background-color: var(--bg-studio);
+  border: 1px solid var(--border-subtle);
+}
+
+.studio-image-matte {
+  background-color: #f4f3ef;
+}
+
+.dark .studio-image-matte {
+  background-color: #e9e6de;
+  padding: 6px;
+}
+
+.dock-surface {
+  background-color: var(--bg-elevated);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-dock);
+}
+
+.card-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.safe-pb-dock {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.safe-pt-header {
+  padding-top: max(0.65rem, env(safe-area-inset-top));
+}
+
+.safe-pb-content {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+}
+
+/* Vaul overlay and drawer layering */
+[data-vaul-overlay] {
+  background-color: rgba(15, 14, 13, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.dark [data-vaul-overlay] {
+  background-color: rgba(0, 0, 0, 0.68);
+}
+
+[data-vaul-drawer] {
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  border-color: var(--border-subtle);
+}
+
+@keyframes dolaby-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.shimmer-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.35),
+    transparent
+  );
+  animation: dolaby-shimmer 1.4s ease-in-out infinite;
+}
+
+.dark .shimmer-bar::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.08),
+    transparent
+  );
+}

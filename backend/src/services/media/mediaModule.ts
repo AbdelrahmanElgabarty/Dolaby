@@ -18,6 +18,7 @@ export interface MediaModuleOptions {
   pg?: PgQueryable;
   clock?: Clock;
   storage?: IImageStorage;
+  localMediaBaseUrl?: string;
   photoJobRepo?: IPhotoJobRepository;
   reworker?: IPhotoReworker;
   maxAttempts?: number;
@@ -38,7 +39,7 @@ export function createMediaModule(options: MediaModuleOptions): MediaModule {
   const r2Config = r2ConfigFromEnv();
   const storage =
     options.storage ??
-    (r2Config ? new R2ImageStorage(r2Config) : new InMemoryImageStorage());
+    (r2Config ? new R2ImageStorage(r2Config) : new InMemoryImageStorage(options.localMediaBaseUrl));
 
   const jobRepo =
     options.photoJobRepo ??
