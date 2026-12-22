@@ -13,12 +13,15 @@ import {
 import {
   AlertCircle,
   CalendarDays,
+  Check,
   ChevronDown,
   ChevronUp,
+  Plus,
   RefreshCw,
   Sparkles,
   TrendingDown,
   TrendingUp,
+  X,
 } from 'lucide-react';
 import { GarmentVisual } from './GarmentVisual';
 import { cn } from '../lib/cn';
@@ -34,13 +37,66 @@ function addDaysToKey(dateKey: string, delta: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
+const TRACKED_CATEGORIES_KEY = 'dolaby:trackedReadinessCategories';
+
+function readTrackedCategories(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(TRACKED_CATEGORIES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+  return [];
+}
+
+function saveTrackedCategories(categories: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(TRACKED_CATEGORIES_KEY, JSON.stringify(categories));
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 export function InsightsView() {
   const { lang, resolvedTheme, isOnline, openItem, t } = useUiStore();
   const { items, archivedItems, gaps, wearLogs, wearStats, refreshGapsAndWear } = useWardrobeStore();
 
-  const [selectedOccasion, setSelectedOccasion] = useState<Occasion>('casual');
+  const [selectedOccasion, setSelectedOccasion] = useState<string | null>(null);
+  const [trackedCategories, setTrackedCategories] = useState<string[]>(() =>
+    readTrackedCategories()
+  );
+  const [editingCategories, setEditingCategories] = useState(false);
+  const [customCategoryInput, setCustomCategoryInput] = useState('');
   const [showFullMatrix, setShowFullMatrix] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  const toggleTrackedCategory = (cat: string) => {
+    const key = cat.trim().toLowerCase();
+    if (!key) return;
+    setTrackedCategories((prev) => {
+      const next = prev.includes(key) ? prev.filter((c) => c !== key) : [...prev, key];
+      saveTrackedCategories(next);
+      return next;
+    });
+  };
+
+  const addCustomCategory = () => {
+    const trimmed = customCategoryInput.trim();
+    if (!trimmed) return;
+    const key = trimmed.toLowerCase();
+    setTrackedCategories((prev) => {
+      const next = prev.includes(key) ? prev : [...prev, key];
+      saveTrackedCategories(next);
+      return next;
+    });
+    setCustomCategoryInput('');
+  };
 
   const itemMap = useMemo(() => {
     const map = new Map<number, Item>();
@@ -84,7 +140,6 @@ export function InsightsView() {
   const summary = gaps?.ownership.summary;
   const colorBalance = gaps?.ownership.colorBalance;
   const unlocks = gaps?.outfitUnlocks.recommendations ?? [];
-  const hardGaps = gaps?.coverage.hardGaps ?? [];
   const cpwBest = gaps?.ownership.costPerWear.bestValue ?? [];
   const cpwHigh = gaps?.ownership.costPerWear.highestUnamortized ?? [];
   const unwornAlerts = gaps?.ownership.unwornAlerts ?? [];
@@ -255,123 +310,238 @@ export function InsightsView() {
       {/* Wardrobe Readiness (simple Occasion summary, detailed grid hidden by default) */}
       {gaps && (
         <div className="card-surface rounded-[28px] p-4 lg:col-span-7 lg:p-5">
-          <div className="mb-4">
-            <h3 className="text-[16px] font-semibold text-[var(--ink-primary)]">
-              {lang === 'ar-EG' ? 'دولابك جاهز قد إيه' : lang === 'ar' ? 'جاهزية خزانتك' : 'Wardrobe readiness'}
-            </h3>
-            <p className="text-[12px] text-[var(--ink-secondary)]">
-              {lang === 'ar-EG'
-                ? 'دوس على أي مناسبة عشان تشوف إيه اللي ناقصك بسرعة.'
-                : lang === 'ar'
-                  ? 'اضغط على أي مناسبة لمعرفة القطع الناقصة بسرعة.'
-                  : 'Tap any occasion to see what you’re missing at a glance.'}
-            </p>
+          <div className="mb-3 flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-[16px] font-semibold text-[var(--ink-primary)]">
+                {lang === 'ar-EG' ? 'دولابك جاهز قد إيه' : lang === 'ar' ? 'جاهزية خزانتك' : 'Wardrobe readiness'}
+              </h3>
+              <p className="text-[12px] text-[var(--ink-secondary)]">
+                {trackedCategories.length === 0
+                  ? lang === 'ar-EG'
+                    ? 'اختار المناسبات أو الأقسام اللي عايز تتابعها، أو زوّد قسم جديد.'
+                    : lang === 'ar'
+                      ? 'اختر المناسبات أو الفئات التي تريد متابعتها، أو أضف فئة جديدة.'
+                      : 'Choose the categories you care about, or add your own.'
+                  : lang === 'ar-EG'
+                    ? 'دوس على أي قسم عشان تشوف إيه اللي ناقصك من غير زحمة.'
+                    : lang === 'ar'
+                      ? 'اضغط على أي فئة لمعرفة القطع الناقصة ببساطة.'
+                      : 'Tap any category to see what piece types you’re missing.'}
+              </p>
+            </div>
+            {trackedCategories.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setEditingCategories((v) => !v)}
+                className="shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1 text-[11px] font-semibold text-[var(--ink-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+              >
+                {editingCategories
+                  ? lang === 'ar-EG'
+                    ? 'خلصت'
+                    : lang === 'ar'
+                      ? 'تم'
+                      : 'Done'
+                  : lang === 'ar-EG'
+                    ? 'تعديل'
+                    : lang === 'ar'
+                      ? 'تعديل'
+                      : 'Manage'}
+              </button>
+            )}
           </div>
 
-          <div className="space-y-2.5">
-            {OCCASIONS.map((occ) => {
-              let filled = 0;
-              let total = 0;
-              for (const season of SEASONS) {
-                for (const slot of OUTFIT_SLOTS) {
-                  total += 1;
-                  if ((gaps.coverage.matrix[occ]?.[season]?.[slot] ?? 0) > 0) filled += 1;
-                }
-              }
-              const pct = total > 0 ? Math.round((filled / total) * 100) : 0;
-              const isSelected = selectedOccasion === occ;
-              const missingForOcc = hardGaps.filter((g) => g.occasion === occ);
-              const statusLabel =
-                pct >= 75
-                  ? lang === 'en'
-                    ? 'Ready'
-                    : 'جاهز'
-                  : pct >= 35
-                    ? lang === 'ar-EG'
-                      ? 'قربت تكمّل'
-                      : lang === 'ar'
-                        ? 'جيد'
-                        : 'Getting there'
-                    : lang === 'ar-EG'
-                      ? 'ناقصك أساسيات'
-                      : lang === 'ar'
-                        ? 'ناقص أساسيات'
-                        : 'Needs basics';
-              const statusTone =
-                pct >= 75
-                  ? 'text-[var(--accent-sage)] bg-[var(--accent-sage-soft)]'
-                  : pct >= 35
-                    ? 'text-[var(--accent-amber)] bg-[var(--accent-amber-soft)]'
-                    : 'text-[var(--ink-secondary)] bg-[var(--bg-muted)]';
-
-              return (
-                <button
-                  key={occ}
-                  type="button"
-                  onClick={() => setSelectedOccasion(occ)}
-                  className={cn(
-                    'w-full rounded-2xl border p-3 text-start transition',
-                    isSelected
-                      ? 'border-[var(--ink-primary)] bg-[var(--bg-canvas)]'
-                      : 'border-[var(--border-subtle)] bg-transparent hover:bg-[var(--bg-canvas)]/60'
-                  )}
-                >
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-[14px] font-semibold text-[var(--ink-primary)]">
-                      {translateDynamic(lang, 'occasion', occ)}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', statusTone)}>
-                        {statusLabel}
-                      </span>
-                      <span className="tabular-nums text-[12px] font-semibold text-[var(--ink-secondary)]">
-                        {pct}%
-                      </span>
-                    </div>
-                  </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]">
-                    <div
+          {(trackedCategories.length === 0 || editingCategories) && (
+            <div className="mb-3 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)]/70 p-3.5">
+              <div className="flex flex-wrap gap-1.5">
+                {OCCASIONS.map((occ) => {
+                  const active = trackedCategories.includes(occ);
+                  return (
+                    <button
+                      key={occ}
+                      type="button"
+                      onClick={() => toggleTrackedCategory(occ)}
                       className={cn(
-                        'h-full rounded-full transition-all',
-                        pct >= 75
-                          ? 'bg-[var(--accent-sage)]'
-                          : pct >= 35
-                            ? 'bg-[var(--accent-amber)]'
-                            : 'bg-[var(--ink-tertiary)]'
+                        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition active:scale-95',
+                        active
+                          ? 'border-[var(--ink-primary)] bg-[var(--accent-primary)] text-[var(--accent-ink)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
                       )}
-                      style={{ width: `${Math.max(pct, pct > 0 ? 6 : 0)}%` }}
-                    />
-                  </div>
-                  {isSelected && missingForOcc.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {missingForOcc.slice(0, 4).map((gap) => (
-                        <span
-                          key={`${gap.occasion}-${gap.season}-${gap.slot}`}
-                          className="rounded-full bg-[var(--accent-danger-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-danger)]"
+                    >
+                      {active ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                      <span>{translateDynamic(lang, 'occasion', occ)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-2.5 flex items-center gap-2">
+                <input
+                  type="text"
+                  value={customCategoryInput}
+                  onChange={(e) => setCustomCategoryInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addCustomCategory();
+                    }
+                  }}
+                  placeholder={
+                    lang === 'ar-EG'
+                      ? 'زوّد قسم (مثلاً: جامعة، جيم، سفر)'
+                      : lang === 'ar'
+                        ? 'أضف فئة (مثل: جامعة، رياضة، سفر)'
+                        : 'Add custom category (e.g. Uni, Gym, Travel)'
+                  }
+                  className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[12px] outline-none focus:border-[var(--ink-primary)]"
+                />
+                <button
+                  type="button"
+                  onClick={addCustomCategory}
+                  className="inline-flex h-[34px] shrink-0 items-center gap-1 rounded-xl bg-[var(--accent-primary)] px-3 text-[12px] font-semibold text-[var(--accent-ink)] transition active:scale-95"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{lang === 'ar-EG' ? 'إضافة' : lang === 'ar' ? 'إضافة' : 'Add'}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {trackedCategories.length > 0 && (
+            <div className="space-y-2.5">
+              {trackedCategories.map((cat) => {
+                const isBuiltIn = OCCASIONS.includes(cat as Occasion);
+                let filled = 0;
+                let total = 0;
+                const uniqueMissingSlots: string[] = [];
+
+                if (isBuiltIn) {
+                  const occ = cat as Occasion;
+                  for (const season of SEASONS) {
+                    for (const slot of OUTFIT_SLOTS) {
+                      total += 1;
+                      if ((gaps.coverage.matrix[occ]?.[season]?.[slot] ?? 0) > 0) filled += 1;
+                    }
+                  }
+                  for (const slot of OUTFIT_SLOTS) {
+                    const hasAnyInSlot = SEASONS.some(
+                      (season) => (gaps.coverage.matrix[occ]?.[season]?.[slot] ?? 0) > 0
+                    );
+                    if (!hasAnyInSlot) uniqueMissingSlots.push(slot);
+                  }
+                } else {
+                  const matchingItems = items.filter((item) => {
+                    const hay = `${item.name} ${item.category} ${item.subCategory ?? ''} ${item.notes ?? ''}`.toLowerCase();
+                    return hay.includes(cat);
+                  });
+                  total = 1;
+                  filled = matchingItems.length > 0 ? 1 : 0;
+                }
+
+                const pct = total > 0 ? Math.round((filled / total) * 100) : 0;
+                const isSelected = selectedOccasion === cat;
+                const label = isBuiltIn
+                  ? translateDynamic(lang, 'occasion', cat as Occasion)
+                  : cat.charAt(0).toUpperCase() + cat.slice(1);
+                const statusLabel =
+                  pct >= 75
+                    ? lang === 'en'
+                      ? 'Ready'
+                      : 'جاهز'
+                    : pct >= 35
+                      ? lang === 'ar-EG'
+                        ? 'قربت تكمّل'
+                        : lang === 'ar'
+                          ? 'جيد'
+                          : 'Getting there'
+                      : lang === 'ar-EG'
+                        ? 'ناقصك أساسيات'
+                        : lang === 'ar'
+                          ? 'ناقص أساسيات'
+                          : 'Needs basics';
+                const statusTone =
+                  pct >= 75
+                    ? 'text-[var(--accent-sage)] bg-[var(--accent-sage-soft)]'
+                    : pct >= 35
+                      ? 'text-[var(--accent-amber)] bg-[var(--accent-amber-soft)]'
+                      : 'text-[var(--ink-secondary)] bg-[var(--bg-muted)]';
+
+                return (
+                  <div
+                    key={cat}
+                    className={cn(
+                      'w-full rounded-2xl border p-3 text-start transition',
+                      isSelected
+                        ? 'border-[var(--ink-primary)] bg-[var(--bg-canvas)]'
+                        : 'border-[var(--border-subtle)] bg-transparent hover:bg-[var(--bg-canvas)]/60'
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOccasion(isSelected ? null : cat)}
+                        className="flex flex-1 items-center justify-between gap-2 text-start"
+                      >
+                        <span className="text-[14px] font-semibold text-[var(--ink-primary)]">
+                          {label}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', statusTone)}>
+                            {statusLabel}
+                          </span>
+                          <span className="tabular-nums text-[12px] font-semibold text-[var(--ink-secondary)]">
+                            {pct}%
+                          </span>
+                        </div>
+                      </button>
+                      {editingCategories && (
+                        <button
+                          type="button"
+                          onClick={() => toggleTrackedCategory(cat)}
+                          aria-label={`Remove ${label}`}
+                          className="ms-1 rounded-full p-1 text-[var(--ink-tertiary)] hover:bg-[var(--bg-muted)] hover:text-[var(--ink-primary)]"
                         >
-                          {t('insights.hardGapMissing', {
-                            season: translateDynamic(lang, 'season', gap.season),
-                            occasion: translateDynamic(lang, 'occasion', gap.occasion),
-                            slot: translateDynamic(lang, 'slot', gap.slot),
-                          })}
-                        </span>
-                      ))}
-                      {missingForOcc.length > 4 && (
-                        <span className="rounded-full bg-[var(--bg-muted)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
-                          +{missingForOcc.length - 4}
-                        </span>
+                          <X className="h-3.5 w-3.5" />
+                        </button>
                       )}
                     </div>
-                  )}
-                  {isSelected && missingForOcc.length === 0 && (
-                    <p className="mt-2 text-[12px] font-medium text-[var(--accent-sage)]">
-                      {t('insights.noHardGaps')}
-                    </p>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]">
+                      <div
+                        className={cn(
+                          'h-full rounded-full transition-all',
+                          pct >= 75
+                            ? 'bg-[var(--accent-sage)]'
+                            : pct >= 35
+                              ? 'bg-[var(--accent-amber)]'
+                              : 'bg-[var(--ink-tertiary)]'
+                        )}
+                        style={{ width: `${Math.max(pct, pct > 0 ? 6 : 0)}%` }}
+                      />
+                    </div>
+                    {isSelected && isBuiltIn && uniqueMissingSlots.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-medium text-[var(--ink-tertiary)]">
+                          {lang === 'ar-EG' ? 'اللي ناقصك:' : lang === 'ar' ? 'القطع الناقصة:' : 'Missing:'}
+                        </span>
+                        {uniqueMissingSlots.map((slot) => (
+                          <span
+                            key={slot}
+                            className="rounded-full bg-[var(--bg-muted)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]"
+                          >
+                            {translateDynamic(lang, 'slot', slot)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {isSelected && isBuiltIn && uniqueMissingSlots.length === 0 && (
+                      <p className="mt-2 text-[12px] font-medium text-[var(--accent-sage)]">
+                        {t('insights.noHardGaps')}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
             <button
@@ -415,7 +585,11 @@ export function InsightsView() {
                           {translateDynamic(lang, 'slot', slot)}
                         </td>
                         {SEASONS.map((season) => {
-                          const count = gaps.coverage.matrix[selectedOccasion]?.[season]?.[slot] ?? 0;
+                          const matrixOcc: Occasion =
+                            selectedOccasion && OCCASIONS.includes(selectedOccasion as Occasion)
+                              ? (selectedOccasion as Occasion)
+                              : 'casual';
+                          const count = gaps.coverage.matrix[matrixOcc]?.[season]?.[slot] ?? 0;
                           return (
                             <td
                               key={season}
