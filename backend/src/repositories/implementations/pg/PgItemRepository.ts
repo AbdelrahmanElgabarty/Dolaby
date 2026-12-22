@@ -180,6 +180,16 @@ export class PgItemRepository implements IItemRepository {
     return res.rows[0] ? mapItem(res.rows[0]) : null;
   }
 
+  async findAwaitingRedraw(limit: number): Promise<Item[]> {
+    const res = await this.db.query<ItemRow>(
+      `SELECT * FROM items
+       WHERE original_photo_url IS NOT NULL AND photo_status = 'ready' AND photo_url NOT LIKE '%/redrawn-%'
+       ORDER BY id ASC LIMIT $1`,
+      [limit]
+    );
+    return res.rows.map(mapItem);
+  }
+
   async updateStatus(id: number, status: ItemStatus): Promise<Item | null> {
     const res = await this.db.query<ItemRow>(
       'UPDATE items SET status = $1 WHERE id = $2 RETURNING *',

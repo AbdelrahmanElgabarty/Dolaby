@@ -177,7 +177,7 @@ export function SnapOnboardingSheet() {
       patchDraft(localId, (d) => ({ ...d, itemId: created.id }));
 
       const filename = buildUploadFileName(file.name, uploadExt);
-      const uploaded = await uploadItemPhoto(created.id, uploadBlob, filename);
+      const uploaded = await uploadItemPhoto(created.id, uploadBlob, filename, cutOutBlob ? compressed.blob : undefined);
 
       patchDraft(localId, (d) => ({
         ...d,

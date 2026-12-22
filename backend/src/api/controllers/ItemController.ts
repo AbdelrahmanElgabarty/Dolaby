@@ -105,11 +105,12 @@ export class ItemController {
         throw new Error('Photo service is not configured');
       }
       const id = this.itemId(req);
-      const file = (req as Request & { file?: { buffer: Buffer } }).file;
+      const files = (req as Request & { files?: Record<string, { buffer: Buffer }[]> }).files;
+      const file = files?.photo?.[0];
       if (!file || !file.buffer) {
         throw new ValidationError('Photo file is required (multipart field "photo")');
       }
-      const { item, jobId } = await this.photos.uploadPhoto(this.userId(req), id, file.buffer);
+      const { item, jobId } = await this.photos.uploadPhoto(this.userId(req), id, file.buffer, files?.source?.[0]?.buffer);
       res.status(202).json({ ...item, jobId });
     } catch (err) {
       next(err);

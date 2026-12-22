@@ -158,7 +158,7 @@ export function ItemInspectorPanel({
       const uploadBlob = cutOutBlob ?? compressed.blob;
       const uploadExt = cutOutBlob ? 'png' : compressed.extension;
       const filename = buildUploadFileName(file.name, uploadExt);
-      const uploaded = await uploadItemPhoto(item.id, uploadBlob, filename);
+      const uploaded = await uploadItemPhoto(item.id, uploadBlob, filename, cutOutBlob ? compressed.blob : undefined);
       URL.revokeObjectURL(compressed.previewUrl);
 
       if (uploaded.photoStatus === 'processing') {

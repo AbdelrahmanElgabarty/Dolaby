@@ -20,6 +20,8 @@
     { "source": "/wearlog", "destination": "/api/index" },
     { "source": "/analytics/:path*", "destination": "/api/index" },
     { "source": "/media/:path*", "destination": "/api/index" },
+    { "source": "/redraw/:path*", "destination": "/api/index" },
+    { "source": "/redraw", "destination": "/api/index" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
