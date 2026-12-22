@@ -53,7 +53,16 @@ if (!data.fabric || !data.fabric.trim()) {
   throw new ValidationError('Item fabric is required');
 }
     const photoUrl = checkPhotoUrl(data.photoUrl);
-    return this.repo.create({ ...data, name: data.name.trim(), photoUrl: photoUrl ?? undefined });
+    if (data.purchasePrice !== undefined && (!Number.isFinite(data.purchasePrice) || data.purchasePrice < 0)) {
+      throw new ValidationError('Purchase price must be a non-negative number');
+    }
+    return this.repo.create({
+      ...data,
+      name: data.name.trim(),
+      photoUrl: photoUrl ?? undefined,
+      isArchived: data.isArchived ?? false,
+      photoStatus: data.photoStatus ?? (photoUrl ? 'ready' : 'none'),
+    });
   }
 
   /** Other modules register here so deleting an item also cleans up what points at it. */
@@ -78,6 +87,33 @@ if (!data.fabric || !data.fabric.trim()) {
     }
     if (patch.photoUrl !== undefined) {
       changes.photoUrl = checkPhotoUrl(patch.photoUrl);
+    }
+    const optionalTextFields = ['subCategory', 'brand', 'size', 'purchaseDate', 'condition', 'notes'] as const;
+    for (const field of optionalTextFields) {
+      if (patch[field] === undefined) continue;
+      if (patch[field] === null) {
+        changes[field] = null;
+      } else if (typeof patch[field] === 'string') {
+        const trimmed = (patch[field] as string).trim();
+        changes[field] = trimmed ? trimmed : null;
+      } else {
+        throw new ValidationError(`Item ${field} must be text`);
+      }
+    }
+    if (patch.purchasePrice !== undefined) {
+      if (patch.purchasePrice === null) {
+        changes.purchasePrice = null;
+      } else if (typeof patch.purchasePrice === 'number' && Number.isFinite(patch.purchasePrice) && patch.purchasePrice >= 0) {
+        changes.purchasePrice = patch.purchasePrice;
+      } else {
+        throw new ValidationError('Purchase price must be a non-negative number');
+      }
+    }
+    if (patch.isArchived !== undefined) {
+      if (typeof patch.isArchived !== 'boolean') {
+        throw new ValidationError('isArchived must be a boolean');
+      }
+      changes.isArchived = patch.isArchived;
     }
     if (Object.keys(changes).length === 0) throw new ValidationError('Nothing to update');
 

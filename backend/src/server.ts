@@ -2,6 +2,8 @@ import 'dotenv/config';
 import Database from 'better-sqlite3';
 import { createApp } from './app';
 import { SystemClock } from './domain/Clock';
+import { createPgPool } from './repositories/implementations/pg/PgClient';
+import { runPgMigrations } from './repositories/implementations/pg/migrations/001_init';
 import { createRecurringModule } from './services/recurring/recurringModule';
 
 const port = process.env.PORT || 3000;
@@ -13,30 +15,48 @@ if (!Number.isSafeInteger(intervalMinutes) || intervalMinutes < 1) {
   throw new Error('RECURRING_CHECK_INTERVAL_MINUTES must be a positive integer');
 }
 
-const db = new Database(process.env.DATABASE_PATH ?? './closet.sqlite');
-db.pragma('foreign_keys = ON');
+async function start(): Promise<void> {
+  const clock = new SystemClock();
+  const databaseUrl = process.env.DATABASE_URL;
 
-const clock = new SystemClock();
+  const pg = databaseUrl
+    ? createPgPool(databaseUrl, process.env.PG_SSL !== 'false')
+    : undefined;
+  const db = pg ? undefined : new Database(process.env.DATABASE_PATH ?? './closet.sqlite');
 
-const recurring = createRecurringModule({
-  clock,
-  db,
-  enableDemoRoutes: process.env.ENABLE_DEMO_ROUTES === 'true',
-  intervalMs: intervalMinutes * 60 * 1000,
-  logger: { error: (message, error) => console.error(message, error) },
-});
+  if (pg) {
+    await runPgMigrations(pg);
+  } else if (db) {
+    db.pragma('foreign_keys = ON');
+  }
 
-const server = createApp({ clock, recurring, db }).listen(port, () => {
-  console.log(`Server running on port ${port}`);
-  recurring.scheduler.start();
-});
-
-const shutdown = () => {
-  recurring.scheduler.stop();
-  server.close(() => {
-    db.close();
+  const recurring = createRecurringModule({
+    clock,
+    db,
+    pg,
+    enableDemoRoutes: process.env.ENABLE_DEMO_ROUTES === 'true',
+    intervalMs: intervalMinutes * 60 * 1000,
+    logger: { error: (message, error) => console.error(message, error) },
   });
-};
 
-process.once('SIGINT', shutdown);
-process.once('SIGTERM', shutdown);
+  const server = createApp({ clock, recurring, db, pg }).listen(port, () => {
+    console.log(`Server running on port ${port} (${pg ? 'postgres' : 'sqlite'})`);
+    recurring.scheduler.start();
+  });
+
+  const shutdown = () => {
+    recurring.scheduler.stop();
+    server.close(async () => {
+      if (pg) await pg.end();
+      if (db) db.close();
+    });
+  };
+
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
+}
+
+start().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});

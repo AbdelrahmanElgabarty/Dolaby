@@ -10,6 +10,10 @@ import { Clock } from '../../domain/Clock';
 import { InMemoryOccurrenceRepository } from '../../repositories/implementations/InMemoryOccurrenceRepository';
 import { InMemoryRecurringTaskRepository } from '../../repositories/implementations/InMemoryRecurringTaskRepository';
 import { InMemoryReminderRepository } from '../../repositories/implementations/InMemoryReminderRepository';
+import { PgQueryable } from '../../repositories/implementations/pg/PgClient';
+import { PgOccurrenceRepository } from '../../repositories/implementations/pg/PgOccurrenceRepository';
+import { PgRecurringTaskRepository } from '../../repositories/implementations/pg/PgRecurringTaskRepository';
+import { PgReminderRepository } from '../../repositories/implementations/pg/PgReminderRepository';
 import { SqliteOccurrenceRepository } from '../../repositories/implementations/SqliteOccurrenceRepository';
 import { SqliteRecurringTaskRepository } from '../../repositories/implementations/SqliteRecurringTaskRepository';
 import { SqliteReminderRepository } from '../../repositories/implementations/SqliteReminderRepository';
@@ -24,6 +28,7 @@ import { SchedulerLogger, WeeklyScheduler } from './WeeklyScheduler';
 export interface RecurringModuleOptions {
   clock: Clock;
   db?: Database.Database;
+  pg?: PgQueryable;
   enableDemoRoutes: boolean;
   intervalMs: number;
   logger: SchedulerLogger;
@@ -43,7 +48,11 @@ export function createRecurringModule(options: RecurringModuleOptions): Recurrin
   let occurrenceRepo: IOccurrenceRepository;
   let reminderRepo: IReminderRepository;
 
-  if (options.db) {
+  if (options.pg) {
+    taskRepo = new PgRecurringTaskRepository(options.pg);
+    occurrenceRepo = new PgOccurrenceRepository(options.pg);
+    reminderRepo = new PgReminderRepository(options.pg);
+  } else if (options.db) {
     initRecurringSchema(options.db);
     taskRepo = new SqliteRecurringTaskRepository(options.db);
     occurrenceRepo = new SqliteOccurrenceRepository(options.db);

@@ -125,7 +125,7 @@ export class SqliteItemRepository implements IItemRepository {
   }
 
   async update(id: number, patch: ItemPatch): Promise<Item | null> {
-    const columns: Record<keyof ItemPatch, string> = {
+    const columns: Partial<Record<keyof ItemPatch, string>> = {
       name: 'name',
       category: 'category',
       color: 'color',

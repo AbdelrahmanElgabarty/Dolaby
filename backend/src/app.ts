@@ -1,4 +1,7 @@
 import express from 'express';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
 import { errorHandler } from './api/middleware/errorHandler';
 import { ItemController } from './api/controllers/ItemController';
 import { itemRoutes } from './api/routes/itemRoutes';
@@ -23,6 +26,9 @@ import {
 } from './services/recurring/recurringModule';
 import Database from 'better-sqlite3';
 import { SqliteItemRepository } from './repositories/implementations/SqliteItemRepository';
+import { PgQueryable } from './repositories/implementations/pg/PgClient';
+import { PgItemRepository } from './repositories/implementations/pg/PgItemRepository';
+import { PgLoadRepository } from './repositories/implementations/pg/PgLoadRepository';
 import fs from 'fs';
 import path from 'path';
 import { createOutfitModule } from './services/outfits/outfitModule';
@@ -33,9 +39,12 @@ export interface CreateAppOptions {
   clock?: Clock;
   recurring?: RecurringModule;
   db?: Database.Database;
+  pg?: PgQueryable;
+  enableRateLimit?: boolean;
 }
 
-function createLoadRepository(db?: Database.Database): ILoadRepository {
+function createLoadRepository(db?: Database.Database, pg?: PgQueryable): ILoadRepository {
+  if (pg) return new PgLoadRepository(pg);
   if (!db) return new InMemoryLoadRepository();
   initLoadSchema(db);
   return new SqliteLoadRepository(db);
@@ -50,8 +59,34 @@ function frontendDir(): string {
 
 export function createApp(options: CreateAppOptions = {}) {
   const app = express();
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          imgSrc: ["'self'", 'data:', 'https:'],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          scriptSrc: ["'self'"],
+        },
+      },
+    })
+  );
+  app.use(cookieParser());
   app.use(express.json());
   app.use(express.static(frontendDir()));
+
+  const useRateLimit = options.enableRateLimit ?? process.env.NODE_ENV !== 'test';
+  if (useRateLimit) {
+    app.use(
+      '/auth',
+      rateLimit({
+        windowMs: 15 * 60 * 1000,
+        max: 60,
+        standardHeaders: true,
+        legacyHeaders: false,
+      })
+    );
+  }
 
   // Auth: /auth and /health are public. Everything registered after this block needs a valid token.
   const jwtSecret = process.env.JWT_SECRET;
@@ -61,6 +96,7 @@ export function createApp(options: CreateAppOptions = {}) {
   const auth = createAuthModule({
     secret: jwtSecret,
     db: options.db,
+    pg: options.pg,
     hashRounds: Number(process.env.BCRYPT_ROUNDS) || undefined,
     clock: options.clock,
   });
@@ -71,17 +107,19 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use(auth.authenticate);
 
   // Wiring (composition root): each module adds its repo -> service -> controller here.
-  const itemRepo = options.db
-  ? new SqliteItemRepository(options.db)
-  : new InMemoryItemRepository();
+  const itemRepo = options.pg
+    ? new PgItemRepository(options.pg)
+    : options.db
+      ? new SqliteItemRepository(options.db)
+      : new InMemoryItemRepository();
   const itemService = new ItemService(itemRepo);
   app.use('/items', itemRoutes(new ItemController(itemService)));
   // Laundry and ironing are the only modules that change item status, via the state machine.
   // Ironing owns the care rules and the ironing queue that Laundry depends on.
-  const ironing = createIroningModule({ items: itemService });
+  const ironing = createIroningModule({ items: itemService, pg: options.pg });
   const laundryService = new LaundryService(
     itemRepo,
-    createLoadRepository(options.db),
+    createLoadRepository(options.db, options.pg),
     itemService,
     ironing.careRules,
     ironing.queue
@@ -93,20 +131,27 @@ export function createApp(options: CreateAppOptions = {}) {
   );
   app.use('/laundry', laundryRoutes(new LaundryController(laundryService)));
   app.use('/ironing', ironing.router);
-  const outfits = createOutfitModule({ items: itemService, db: options.db });
+  const outfits = createOutfitModule({ items: itemService, db: options.db, pg: options.pg });
   app.use('/outfits', outfits.router);
-  const wearLog = createWearLogModule({ items: itemService, outfits: outfits.service, clock: options.clock ?? new SystemClock(), db: options.db });
-  // Deleting an item also removes it from loads, outfits and wear logs, which keep item ids without a foreign key.
-  for (const cleaner of [laundryService, outfits.service, wearLog.service]) itemService.registerCleaner(cleaner);
-    app.use(
-    '/wearlog',
-    wearLog.router
-  );
+  const wearLog = createWearLogModule({
+    items: itemService,
+    outfits: outfits.service,
+    clock: options.clock ?? new SystemClock(),
+    db: options.db,
+    pg: options.pg,
+  });
+  // Deleting an item also removes it from loads, outfits, wear logs, and ironing queue.
+  for (const cleaner of [laundryService, outfits.service, wearLog.service, ironing.service]) {
+    itemService.registerCleaner(cleaner);
+  }
+  app.use('/wearlog', wearLog.router);
 
   const recurring =
     options.recurring ??
     createRecurringModule({
       clock: options.clock ?? new SystemClock(),
+      pg: options.pg,
+      db: options.db,
       enableDemoRoutes: false,
       intervalMs: 60 * 60 * 1000,
       logger: { error: (message, error) => console.error(message, error) },

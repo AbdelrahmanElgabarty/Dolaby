@@ -1,4 +1,4 @@
-import { Item, NewItem } from '../../domain/entities/Item';
+import { Item, NewItem, PhotoStatus } from '../../domain/entities/Item';
 import { ItemStatus } from '../../domain/enums/ItemStatus';//added
 
 export interface ItemFilter {
@@ -7,17 +7,29 @@ export interface ItemFilter {
   fabric?: string;
   season?: string;
   status?: ItemStatus;
-
+  includeArchived?: boolean;
 }
 
 /** The fields a user may edit. Status is not one of them: it only changes through Laundry and Ironing. */
 export interface ItemPatch {
   name?: string;
   category?: string;
+  subCategory?: string | null;
   color?: string;
   season?: string;
   fabric?: string;
+  brand?: string | null;
+  size?: string | null;
+  purchasePrice?: number | null;
+  purchaseDate?: string | null;
+  condition?: string | null;
+  notes?: string | null;
+  isArchived?: boolean;
+  originalPhotoUrl?: string | null;
   photoUrl?: string | null;
+  thumbnailUrl?: string | null;
+  photoStatus?: PhotoStatus;
+  photoError?: string | null;
 }
 
 // Services depend on this interface, never on a concrete class (Dependency Inversion).
