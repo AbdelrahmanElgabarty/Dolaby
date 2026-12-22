@@ -254,7 +254,7 @@ export function ProfileSheet() {
             <Globe className="h-3.5 w-3.5" />
             {t('profile.language')}
           </p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setLang('en')}
@@ -266,18 +266,6 @@ export function ProfileSheet() {
               )}
             >
               {t('profile.english')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setLang('ar')}
-              className={cn(
-                'rounded-2xl border px-3 py-2.5 text-[13px] font-semibold transition',
-                lang === 'ar'
-                  ? 'border-[var(--ink-primary)] bg-[var(--bg-muted)] text-[var(--ink-primary)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
-              )}
-            >
-              {t('profile.arabic')}
             </button>
             <button
               type="button"

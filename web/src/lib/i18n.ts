@@ -21,7 +21,7 @@ export const LANG_FULL_LABELS: Record<Language, string> = {
 export function readStoredLang(): Language {
   try {
     const saved = localStorage.getItem(LANG_STORAGE_KEY);
-    if (saved === 'ar' || saved === 'ar-EG') return saved;
+    if (saved === 'ar-EG' || saved === 'ar') return 'ar-EG';
   } catch {
     // Storage restricted
   }

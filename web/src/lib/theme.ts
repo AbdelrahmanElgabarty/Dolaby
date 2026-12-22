@@ -39,31 +39,14 @@ export function applyThemeToDom(mode: ThemeMode): 'light' | 'dark' {
     const isChanging = prev !== null && prev !== resolved;
 
     if (isChanging) {
-      const reducedMotion =
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const docWithVT = document as Document & {
-        startViewTransition?: (cb: () => void) => { finished: Promise<void> };
-      };
-
-      if (!reducedMotion && typeof docWithVT.startViewTransition === 'function') {
-        root.classList.add('theme-switching');
-        const vt = docWithVT.startViewTransition(() => {
-          setThemeDomAttributes(resolved);
-        });
-        void vt.finished.finally(() => {
+      // Freeze per-element transitions for 1 frame so the whole screen flips cleanly with zero flash or lag.
+      root.classList.add('theme-switching');
+      setThemeDomAttributes(resolved);
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
           root.classList.remove('theme-switching');
         });
-      } else {
-        // Fallback: freeze per-element transitions for 1 frame so everything switches in unison.
-        root.classList.add('theme-switching');
-        setThemeDomAttributes(resolved);
-        window.requestAnimationFrame(() => {
-          window.requestAnimationFrame(() => {
-            root.classList.remove('theme-switching');
-          });
-        });
-      }
+      });
     } else {
       setThemeDomAttributes(resolved);
     }

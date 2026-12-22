@@ -123,17 +123,11 @@
   }
 }
 
-/* Unified GPU-composited Light <-> Dark cross-fade (zero uneven element lag) */
+/* Instant unified Light <-> Dark swap (zero uneven lag or ViewTransition flash) */
 html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
   transition: none !important;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 220ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tabular-nums {

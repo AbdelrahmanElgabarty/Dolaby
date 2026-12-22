@@ -2,9 +2,9 @@
   try {
     var root = document.documentElement;
     var savedLang = localStorage.getItem('dolaby.lang');
-    var lang = savedLang === 'ar-EG' ? 'ar-EG' : savedLang === 'ar' ? 'ar' : 'en';
+    var lang = savedLang === 'ar-EG' || savedLang === 'ar' ? 'ar-EG' : 'en';
     root.lang = lang;
-    root.dir = lang === 'ar' || lang === 'ar-EG' ? 'rtl' : 'ltr';
+    root.dir = lang === 'ar-EG' ? 'rtl' : 'ltr';
 
     var savedTheme = localStorage.getItem('dolaby.theme') || 'system';
     var prefersDark =
