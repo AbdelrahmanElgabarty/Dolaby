@@ -23,8 +23,8 @@ export async function removeImageBackground(
       progress: onProgress,
     });
     return result instanceof Blob && result.size > 0 ? result : null;
-  } catch {
-    // Gracefully fall back to the original compressed photo if WASM/memory fails.
+  } catch (err) {
+    console.warn('[Dolaby] On-device background removal failed:', err);
     return null;
   }
 }
