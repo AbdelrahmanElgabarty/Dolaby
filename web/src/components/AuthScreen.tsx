@@ -19,9 +19,25 @@ export function AuthScreen() {
   const { login, register } = useAuthStore();
   const { lang, toggleLang, resolvedTheme, setTheme, t } = useUiStore();
 
+  const hasMinLength = password.length >= 8;
+  const hasUpper = /[A-Z]/.test(password);
+  const hasLower = /[a-z]/.test(password);
+  const hasNumber = /\d/.test(password);
+  const passwordValid = hasMinLength && hasUpper && hasLower && hasNumber;
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (mode === 'register' && !passwordValid) {
+      setError(
+        lang === 'ar-EG'
+          ? 'الباسورد لازم يكون 8 حروف على الأقل وفيه حرف كبير وحرف صغير ورقم.'
+          : lang === 'ar'
+            ? 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل وتحتوي على حرف كبير وحرف صغير ورقم.'
+            : 'Password must be at least 8 characters with 1 uppercase letter, 1 lowercase letter, and 1 number.'
+      );
+      return;
+    }
     setSubmitting(true);
     try {
       if (mode === 'login') {
@@ -135,6 +151,28 @@ export function AuthScreen() {
                 {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
               </button>
             </div>
+            {mode === 'register' && (
+              <div className="flex flex-wrap gap-1.5 pt-1 text-[11px] font-medium">
+                {[
+                  { ok: hasMinLength, label: lang === 'ar-EG' ? '8+ حروف' : lang === 'ar' ? '8+ أحرف' : '8+ chars' },
+                  { ok: hasUpper, label: lang === 'ar-EG' ? 'حرف كبير (A-Z)' : lang === 'ar' ? 'حرف كبير (A-Z)' : 'Uppercase' },
+                  { ok: hasLower, label: lang === 'ar-EG' ? 'حرف صغير (a-z)' : lang === 'ar' ? 'حرف صغير (a-z)' : 'Lowercase' },
+                  { ok: hasNumber, label: lang === 'ar-EG' ? 'رقم (0-9)' : lang === 'ar' ? 'رقم (0-9)' : 'Number' },
+                ].map((rule) => (
+                  <span
+                    key={rule.label}
+                    className={`rounded-full px-2 py-0.5 transition ${
+                      rule.ok
+                        ? 'bg-[var(--accent-sage-soft)] text-[var(--accent-sage)]'
+                        : 'bg-[var(--bg-muted)] text-[var(--ink-tertiary)]'
+                    }`}
+                  >
+                    {rule.ok ? '✓ ' : '· '}
+                    {rule.label}
+                  </span>
+                ))}
+              </div>
+            )}
           </label>
 
           {error && (

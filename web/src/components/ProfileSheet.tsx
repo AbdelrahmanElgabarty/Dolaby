@@ -51,6 +51,19 @@ export function ProfileSheet() {
 
   const handleSaveAccount = async (e: FormEvent) => {
     e.preventDefault();
+    if (
+      newPassword &&
+      (newPassword.length < 8 || !/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) || !/\d/.test(newPassword))
+    ) {
+      toast.error(
+        lang === 'ar-EG'
+          ? 'الباسورد الجديد لازم يكون 8 حروف على الأقل وفيه حرف كبير وحرف صغير ورقم.'
+          : lang === 'ar'
+            ? 'يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل وتحتوي على حرف كبير وحرف صغير ورقم.'
+            : 'New password must be 8+ characters with 1 uppercase letter, 1 lowercase letter, and 1 number.'
+      );
+      return;
+    }
     setSaving(true);
     try {
       await updateAccount({

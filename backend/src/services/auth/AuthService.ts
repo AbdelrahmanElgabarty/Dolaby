@@ -38,6 +38,11 @@ function requireStrongPassword(password: string): void {
   if (password.length < MIN_PASSWORD_LENGTH) {
     throw new ValidationError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
   }
+  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password)) {
+    throw new ValidationError(
+      'Password must include at least 1 uppercase letter, 1 lowercase letter, and 1 number'
+    );
+  }
 }
 
 const MAX_AVATAR_URL_LENGTH = 2048;
