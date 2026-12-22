@@ -152,6 +152,13 @@ export const PG_MIGRATIONS: PgMigration[] = [
       CREATE INDEX IF NOT EXISTS idx_photo_jobs_status ON photo_jobs (status, created_at);
     `,
   },
+  {
+    id: '002_photo_jobs_media',
+    sql: `
+      ALTER TABLE photo_jobs ADD COLUMN original_key TEXT;
+      ALTER TABLE photo_jobs ADD COLUMN next_attempt_at TIMESTAMPTZ;
+    `,
+  },
 ];
 
 export async function runPgMigrations(db: PgQueryable): Promise<void> {

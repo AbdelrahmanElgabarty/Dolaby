@@ -1,10 +1,17 @@
 import { NextFunction, Request, Response } from 'express';
+import multer from 'multer';
 import { AppError } from '../../domain/errors/AppError';
 
 // One consistent error format for the whole API: { error: { message } }
 export function errorHandler(err: Error, _req: Request, res: Response, _next: NextFunction) {
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({ error: { message: err.message } });
+  }
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ error: { message: 'Photo exceeds maximum size of 10 MB' } });
+    }
+    return res.status(400).json({ error: { message: err.message } });
   }
   // Errors raised by express.json() itself: bad JSON is the client's mistake, not ours.
   const httpError = err as Error & { type?: string; status?: number };

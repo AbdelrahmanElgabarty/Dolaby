@@ -1,0 +1,93 @@
+import crypto from 'crypto';
+import { Item } from '../../domain/entities/Item';
+import { NotFoundError } from '../../domain/errors/AppError';
+import { IItemRepository } from '../../repositories/interfaces/IItemRepository';
+import { IPhotoJobRepository } from '../../repositories/interfaces/IPhotoJobRepository';
+import { ItemReferenceCleaner } from '../items/ItemReferenceCleaner';
+import { IImageStorage } from './IImageStorage';
+import { validateAndStripImage } from './imageValidation';
+import { PhotoJobWorker } from './PhotoJobWorker';
+
+export interface UploadPhotoResult {
+  item: Item;
+  jobId: number;
+}
+
+export class PhotoService implements ItemReferenceCleaner {
+  constructor(
+    private readonly items: IItemRepository,
+    private readonly storage: IImageStorage,
+    private readonly jobs: IPhotoJobRepository,
+    private readonly worker: PhotoJobWorker
+  ) {}
+
+  async uploadPhoto(userId: number, itemId: number, rawBuffer: Buffer): Promise<UploadPhotoResult> {
+    const item = await this.items.findById(itemId);
+    if (!item || item.userId !== userId) {
+      throw new NotFoundError(`Item with ID ${itemId} not found`);
+    }
+
+    const normalized = await validateAndStripImage(rawBuffer);
+    const suffix = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
+    const originalKey = `users/${userId}/items/${itemId}/original-${suffix}.${normalized.extension}`;
+
+    const stored = await this.storage.put(originalKey, normalized.buffer, normalized.contentType);
+
+    const previousOriginalKey = item.originalPhotoUrl
+      ? this.storage.keyFromUrl(item.originalPhotoUrl)
+      : null;
+
+    const updated = await this.items.update(itemId, {
+      originalPhotoUrl: stored.url,
+      photoStatus: 'processing',
+      photoError: null,
+    });
+    if (!updated) {
+      await this.storage.delete(stored.key).catch(() => undefined);
+      throw new NotFoundError(`Item with ID ${itemId} not found`);
+    }
+
+    const job = await this.jobs.enqueue({
+      itemId,
+      userId,
+      originalKey: stored.key,
+    });
+
+    if (previousOriginalKey && previousOriginalKey !== stored.key) {
+      await this.storage.delete(previousOriginalKey).catch(() => undefined);
+    }
+
+    const snapshot = { ...updated };
+
+    // Return immediately (<500ms); worker processes flat-lay & auto-tagging asynchronously.
+    void this.worker.trigger();
+
+    return { item: snapshot, jobId: job.id };
+  }
+
+  /**
+   * ItemReferenceCleaner hook: removes photo jobs and deletes original, flat-lay,
+   * and thumbnail objects from storage before the item row is deleted.
+   */
+  async removeItem(userId: number, itemId: number): Promise<void> {
+    const item = await this.items.findById(itemId);
+    if (!item || item.userId !== userId) return;
+
+    const keys = new Set<string>();
+    for (const url of [item.originalPhotoUrl, item.photoUrl, item.thumbnailUrl]) {
+      if (!url) continue;
+      const key = this.storage.keyFromUrl(url);
+      if (key) keys.add(key);
+    }
+
+    const itemJobs = await this.jobs.findByItem(itemId);
+    for (const job of itemJobs) {
+      if (job.originalKey) keys.add(job.originalKey);
+    }
+
+    await this.jobs.deleteByItem(itemId);
+    if (keys.size > 0) {
+      await this.storage.deleteMany(Array.from(keys));
+    }
+  }
+}

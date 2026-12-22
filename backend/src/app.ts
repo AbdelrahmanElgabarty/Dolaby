@@ -34,6 +34,10 @@ import path from 'path';
 import { createOutfitModule } from './services/outfits/outfitModule';
 import { createWearLogModule } from './services/wearlog/wearLogModule';
 import { createAuthModule } from './services/auth/authModule';
+import { createMediaModule } from './services/media/mediaModule';
+import { IImageStorage } from './services/media/IImageStorage';
+import { IPhotoReworker } from './services/media/IPhotoReworker';
+import { IPhotoJobRepository } from './repositories/interfaces/IPhotoJobRepository';
 
 export interface CreateAppOptions {
   clock?: Clock;
@@ -41,6 +45,9 @@ export interface CreateAppOptions {
   db?: Database.Database;
   pg?: PgQueryable;
   enableRateLimit?: boolean;
+  storage?: IImageStorage;
+  photoJobRepo?: IPhotoJobRepository;
+  photoReworker?: IPhotoReworker;
 }
 
 function createLoadRepository(db?: Database.Database, pg?: PgQueryable): ILoadRepository {
@@ -113,7 +120,24 @@ export function createApp(options: CreateAppOptions = {}) {
       ? new SqliteItemRepository(options.db)
       : new InMemoryItemRepository();
   const itemService = new ItemService(itemRepo);
-  app.use('/items', itemRoutes(new ItemController(itemService)));
+  const media = createMediaModule({
+    items: itemRepo,
+    pg: options.pg,
+    clock: options.clock,
+    storage: options.storage,
+    photoJobRepo: options.photoJobRepo,
+    reworker: options.photoReworker,
+  });
+  app.locals.mediaWorker = media.worker;
+  const photoRateLimiter = useRateLimit
+    ? rateLimit({
+        windowMs: 15 * 60 * 1000,
+        max: 40,
+        standardHeaders: true,
+        legacyHeaders: false,
+      })
+    : undefined;
+  app.use('/items', itemRoutes(new ItemController(itemService, media.photoService), { photoRateLimiter }));
   // Laundry and ironing are the only modules that change item status, via the state machine.
   // Ironing owns the care rules and the ironing queue that Laundry depends on.
   const ironing = createIroningModule({ items: itemService, pg: options.pg });
@@ -140,8 +164,8 @@ export function createApp(options: CreateAppOptions = {}) {
     db: options.db,
     pg: options.pg,
   });
-  // Deleting an item also removes it from loads, outfits, wear logs, and ironing queue.
-  for (const cleaner of [laundryService, outfits.service, wearLog.service, ironing.service]) {
+  // Deleting an item also removes it from loads, outfits, wear logs, ironing queue, and media storage.
+  for (const cleaner of [laundryService, outfits.service, wearLog.service, ironing.service, media.cleaner]) {
     itemService.registerCleaner(cleaner);
   }
   app.use('/wearlog', wearLog.router);

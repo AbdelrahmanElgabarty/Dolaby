@@ -39,13 +39,17 @@ async function start(): Promise<void> {
     logger: { error: (message, error) => console.error(message, error) },
   });
 
-  const server = createApp({ clock, recurring, db, pg }).listen(port, () => {
+  const app = createApp({ clock, recurring, db, pg });
+  const mediaWorker = app.locals.mediaWorker as { start: () => void; stop: () => void } | undefined;
+  const server = app.listen(port, () => {
     console.log(`Server running on port ${port} (${pg ? 'postgres' : 'sqlite'})`);
     recurring.scheduler.start();
+    mediaWorker?.start();
   });
 
   const shutdown = () => {
     recurring.scheduler.stop();
+    mediaWorker?.stop();
     server.close(async () => {
       if (pg) await pg.end();
       if (db) db.close();
