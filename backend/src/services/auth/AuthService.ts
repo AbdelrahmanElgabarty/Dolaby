@@ -1,6 +1,9 @@
+import crypto from 'crypto';
+import { Clock, SystemClock } from '../../domain/Clock';
 import { Account, PublicUser, User } from '../../domain/entities/User';
 import { ForbiddenError, UnauthorizedError, ValidationError } from '../../domain/errors/AppError';
 import { ConflictError } from '../../domain/errors/ConflictError';
+import { IRefreshTokenRepository } from '../../repositories/implementations/pg/PgRefreshTokenRepository';
 import { IUserRepository } from '../../repositories/interfaces/IUserRepository';
 import { AttemptLimiter } from './AttemptLimiter';
 import { PasswordHasher } from './PasswordHasher';
@@ -8,9 +11,15 @@ import { TokenService } from './TokenService';
 
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+function hashToken(raw: string): string {
+  return crypto.createHash('sha256').update(raw).digest('hex');
+}
 
 export interface LoginResult {
   token: string;
+  refreshToken?: string;
   user: PublicUser;
 }
 
@@ -68,7 +77,9 @@ export class AuthService {
     private readonly users: IUserRepository,
     private readonly hasher: PasswordHasher,
     private readonly tokens: TokenService,
-    private readonly limiter: AttemptLimiter = new AttemptLimiter()
+    private readonly limiter: AttemptLimiter = new AttemptLimiter(),
+    private readonly refreshTokens?: IRefreshTokenRepository,
+    private readonly clock: Clock = new SystemClock()
   ) {}
 
   async register(email: string, password: string, name = ''): Promise<PublicUser> {
@@ -92,7 +103,46 @@ export class AuthService {
     if (!user || !passwordMatches) {
       throw new UnauthorizedError('Invalid email or password');
     }
-    return { token: this.tokens.sign(user.id), user: toPublicUser(user) };
+    let refreshToken: string | undefined;
+    if (this.refreshTokens) {
+      refreshToken = crypto.randomBytes(48).toString('hex');
+      const expiresAt = new Date(this.clock.now().getTime() + REFRESH_TTL_MS);
+      await this.refreshTokens.create(user.id, hashToken(refreshToken), expiresAt);
+    }
+    return { token: this.tokens.sign(user.id), refreshToken, user: toPublicUser(user) };
+  }
+
+  async refresh(rawRefreshToken: string): Promise<LoginResult> {
+    if (!this.refreshTokens || !rawRefreshToken) {
+      throw new UnauthorizedError('Invalid or expired refresh token');
+    }
+    const existing = await this.refreshTokens.findByTokenHash(hashToken(rawRefreshToken));
+    const now = this.clock.now();
+    if (!existing || existing.revokedAt || existing.expiresAt.getTime() <= now.getTime()) {
+      throw new UnauthorizedError('Invalid or expired refresh token');
+    }
+    const user = await this.users.findById(existing.userId);
+    if (!user) {
+      throw new UnauthorizedError('Invalid or expired refresh token');
+    }
+    await this.refreshTokens.revokeByTokenHash(existing.tokenHash, now);
+    const nextRefresh = crypto.randomBytes(48).toString('hex');
+    await this.refreshTokens.create(
+      user.id,
+      hashToken(nextRefresh),
+      new Date(now.getTime() + REFRESH_TTL_MS)
+    );
+    return {
+      token: this.tokens.sign(user.id),
+      refreshToken: nextRefresh,
+      user: toPublicUser(user),
+    };
+  }
+
+  async logout(rawRefreshToken?: string): Promise<void> {
+    if (this.refreshTokens && rawRefreshToken) {
+      await this.refreshTokens.revokeByTokenHash(hashToken(rawRefreshToken), this.clock.now());
+    }
   }
 
   async getAccount(userId: number): Promise<Account> {

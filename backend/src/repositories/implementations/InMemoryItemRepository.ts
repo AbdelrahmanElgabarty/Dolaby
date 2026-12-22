@@ -27,6 +27,7 @@ export class InMemoryItemRepository implements IItemRepository {
     return this.items.filter(
       (i) =>
         i.userId === userId &&
+        (filter.includeArchived ? true : !i.isArchived) &&
         (!filter.category || sameText(i.category, filter.category)) &&
         // Contains, ignoring letter case, like the SQLite LIKE filter ("Blue" finds "Light blue").
         (!filter.color || i.color.toLowerCase().includes(filter.color.toLowerCase())) &&
@@ -40,9 +41,28 @@ export class InMemoryItemRepository implements IItemRepository {
   async update(id: number, patch: ItemPatch): Promise<Item | null> {
     const item = this.items.find((i) => i.id === id);
     if (!item) return null;
-    const { photoUrl, ...fields } = patch;
-    Object.assign(item, fields);
-    if (photoUrl !== undefined) item.photoUrl = photoUrl ?? undefined;
+    const nullableFields = [
+      'subCategory',
+      'brand',
+      'size',
+      'purchasePrice',
+      'purchaseDate',
+      'condition',
+      'notes',
+      'originalPhotoUrl',
+      'photoUrl',
+      'thumbnailUrl',
+      'photoError',
+    ] as const;
+    const rest: Record<string, unknown> = { ...patch };
+    for (const key of nullableFields) {
+      if (key in rest) {
+        const val = rest[key];
+        (item as unknown as Record<string, unknown>)[key] = val === null ? undefined : val;
+        delete rest[key];
+      }
+    }
+    Object.assign(item, rest);
     return item;
   }
 

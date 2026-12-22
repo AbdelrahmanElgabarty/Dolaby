@@ -33,6 +33,28 @@ function accountChangesFrom(body: unknown): AccountChanges {
   return { currentPassword, email, newPassword, name, avatarUrl };
 }
 
+const REFRESH_COOKIE_NAME = 'dolaby_refresh';
+const REFRESH_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+function setRefreshCookie(res: Response, token: string): void {
+  res.cookie(REFRESH_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/auth',
+    maxAge: REFRESH_MAX_AGE_MS,
+  });
+}
+
+function clearRefreshCookie(res: Response): void {
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/auth',
+  });
+}
+
 export class AuthController {
   constructor(private readonly service: AuthService) {}
 
@@ -69,7 +91,39 @@ export class AuthController {
   login = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { email, password } = credentialsFrom(req.body);
-      res.json(await this.service.login(email, password));
+      const result = await this.service.login(email, password);
+      if (result.refreshToken) {
+        setRefreshCookie(res, result.refreshToken);
+      }
+      res.json({ token: result.token, user: result.user });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  refresh = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const raw = (req.cookies as Record<string, string | undefined> | undefined)?.[
+        REFRESH_COOKIE_NAME
+      ];
+      const result = await this.service.refresh(raw ?? '');
+      if (result.refreshToken) {
+        setRefreshCookie(res, result.refreshToken);
+      }
+      res.json({ token: result.token, user: result.user });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  logout = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const raw = (req.cookies as Record<string, string | undefined> | undefined)?.[
+        REFRESH_COOKIE_NAME
+      ];
+      await this.service.logout(raw);
+      clearRefreshCookie(res);
+      res.json({ ok: true });
     } catch (err) {
       next(err);
     }

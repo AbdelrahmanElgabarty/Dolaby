@@ -5,6 +5,13 @@ import { AuthController } from '../../api/controllers/AuthController';
 import { authenticate } from '../../api/middleware/authenticate';
 import { authRoutes } from '../../api/routes/authRoutes';
 import { InMemoryUserRepository } from '../../repositories/implementations/InMemoryUserRepository';
+import { PgQueryable } from '../../repositories/implementations/pg/PgClient';
+import {
+  InMemoryRefreshTokenRepository,
+  IRefreshTokenRepository,
+  PgRefreshTokenRepository,
+} from '../../repositories/implementations/pg/PgRefreshTokenRepository';
+import { PgUserRepository } from '../../repositories/implementations/pg/PgUserRepository';
 import { SqliteUserRepository } from '../../repositories/implementations/SqliteUserRepository';
 import { initUserSchema } from '../../repositories/implementations/sqlite/userSchema';
 import { IUserRepository } from '../../repositories/interfaces/IUserRepository';
@@ -16,8 +23,10 @@ import { TokenService } from './TokenService';
 export interface AuthModuleOptions {
   secret: string;
   db?: Database.Database;
+  pg?: PgQueryable;
   hashRounds?: number;
   clock?: Clock;
+  accessTtlSeconds?: number;
 }
 
 export interface AuthModule {
@@ -25,8 +34,11 @@ export interface AuthModule {
   authenticate: RequestHandler; // goes in front of every protected router
 }
 
-// SQLite when the server runs; in memory when a test creates the app without a database.
-function createUserRepository(db?: Database.Database): IUserRepository {
+// Postgres > SQLite > InMemory.
+function createUserRepository(db?: Database.Database, pg?: PgQueryable): IUserRepository {
+  if (pg) {
+    return new PgUserRepository(pg);
+  }
   if (!db) {
     return new InMemoryUserRepository();
   }
@@ -34,14 +46,27 @@ function createUserRepository(db?: Database.Database): IUserRepository {
   return new SqliteUserRepository(db);
 }
 
+function createRefreshTokenRepository(pg?: PgQueryable): IRefreshTokenRepository {
+  return pg ? new PgRefreshTokenRepository(pg) : new InMemoryRefreshTokenRepository();
+}
+
 // Wires repository -> service -> controller -> routes for the Auth module.
-export function createAuthModule({ secret, db, hashRounds, clock }: AuthModuleOptions): AuthModule {
-  const tokens = new TokenService(secret);
+export function createAuthModule({
+  secret,
+  db,
+  pg,
+  hashRounds,
+  clock,
+  accessTtlSeconds = 900,
+}: AuthModuleOptions): AuthModule {
+  const tokens = new TokenService(secret, accessTtlSeconds);
   const service = new AuthService(
-    createUserRepository(db),
+    createUserRepository(db, pg),
     new PasswordHasher(hashRounds),
     tokens,
-    new AttemptLimiter(clock)
+    new AttemptLimiter(clock),
+    createRefreshTokenRepository(pg),
+    clock
   );
   const requireToken = authenticate(tokens);
   return {

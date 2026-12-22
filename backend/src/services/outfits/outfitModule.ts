@@ -3,6 +3,8 @@ import { Router } from 'express';
 import { OutfitController } from '../../api/controllers/OutfitController';
 import { outfitRoutes } from '../../api/routes/outfitRoutes';
 import { InMemoryOutfitRepository } from '../../repositories/implementations/InMemoryOutfitRepository';
+import { PgQueryable } from '../../repositories/implementations/pg/PgClient';
+import { PgOutfitRepository } from '../../repositories/implementations/pg/PgOutfitRepository';
 import { SqliteOutfitRepository } from '../../repositories/implementations/SqliteOutfitRepository';
 import { initOutfitSchema } from '../../repositories/implementations/sqlite/outfitSchema';
 import { IOutfitRepository } from '../../repositories/interfaces/IOutfitRepository';
@@ -15,9 +17,13 @@ import { SuggestionService } from './SuggestionService';
 export interface OutfitModuleOptions {
   items: IItemReader;
   db?: Database.Database;
+  pg?: PgQueryable;
 }
 
-function createRepository(db?: Database.Database): IOutfitRepository {
+function createRepository(db?: Database.Database, pg?: PgQueryable): IOutfitRepository {
+  if (pg) {
+    return new PgOutfitRepository(pg);
+  }
   if (!db) {
     return new InMemoryOutfitRepository();
   }
@@ -31,9 +37,9 @@ export interface OutfitModule {
   suggestions: SuggestionService;
 }
 
-export function createOutfitModule({ items, db }: OutfitModuleOptions): OutfitModule {
+export function createOutfitModule({ items, db, pg }: OutfitModuleOptions): OutfitModule {
   const engine = new MatchingEngine(createDefaultRules());
-  const service = new OutfitService(items, createRepository(db));
+  const service = new OutfitService(items, createRepository(db, pg));
   const suggestions = new SuggestionService(items, engine);
   return { router: outfitRoutes(new OutfitController(service, suggestions)), service, suggestions };
 }

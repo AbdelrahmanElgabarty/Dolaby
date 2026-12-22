@@ -13,7 +13,7 @@ export class ItemController {
 
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { category, color, fabric, season, status } = req.query as Record<
+      const { category, color, fabric, season, status, includeArchived } = req.query as Record<
         string,
         string | undefined
       >;
@@ -23,6 +23,7 @@ export class ItemController {
         color,
         fabric,
         season,
+        includeArchived: includeArchived === 'true',
         ...(status && Object.values(ItemStatus).includes(status as ItemStatus)
           ? { status: status as ItemStatus }
           : {}),
