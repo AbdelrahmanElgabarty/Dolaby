@@ -9,12 +9,18 @@ import {
   Droplets,
   Edit3,
   Loader2,
+  Maximize2,
   Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { GarmentVisual } from './GarmentVisual';
+import {
+  buildDownloadFilename,
+  downloadPhoto,
+  PhotoLightboxModal,
+} from './PhotoLightboxModal';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { cn } from '../lib/cn';
 import { ApiError } from '../lib/api';
@@ -50,6 +56,7 @@ export function ItemInspectorPanel({
     useWardrobeStore();
 
   const [photoView, setPhotoView] = useState<'flatlay' | 'original'>('flatlay');
+  const [zoomOpen, setZoomOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -58,6 +65,23 @@ export function ItemInspectorPanel({
   const [togglingStatus, setTogglingStatus] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pollingStopRef = useRef(false);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressFiredRef = useRef(false);
+  const pressOriginRef = useRef<{ x: number; y: number } | null>(null);
+
+  const activePhotoUrl =
+    photoView === 'original'
+      ? (item.originalPhotoUrl ?? item.photoUrl ?? null)
+      : (item.photoUrl ?? item.originalPhotoUrl ?? null);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => clearLongPress, []);
 
   // Edit form fields
   const [name, setName] = useState('');
@@ -295,13 +319,95 @@ export function ItemInspectorPanel({
           <div className="space-y-4">
             {/* Photo stage */}
             <div className="relative">
-              <GarmentVisual
-                item={item}
-                variant={photoView}
+              <div
+                role={activePhotoUrl ? 'button' : undefined}
+                tabIndex={activePhotoUrl ? 0 : undefined}
+                aria-label={activePhotoUrl ? 'Tap to zoom, press and hold to download' : undefined}
+                onPointerDown={(e) => {
+                  if (!activePhotoUrl) return;
+                  if (e.button !== 0 && e.pointerType === 'mouse') return;
+                  longPressFiredRef.current = false;
+                  pressOriginRef.current = { x: e.clientX, y: e.clientY };
+                  clearLongPress();
+                  longPressTimerRef.current = setTimeout(() => {
+                    longPressFiredRef.current = true;
+                    void downloadPhoto(
+                      activePhotoUrl,
+                      buildDownloadFilename(item.name, photoView, activePhotoUrl)
+                    );
+                  }, 520);
+                }}
+                onPointerMove={(e) => {
+                  const origin = pressOriginRef.current;
+                  if (!origin) return;
+                  if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 8) {
+                    clearLongPress();
+                  }
+                }}
+                onPointerUp={() => {
+                  clearLongPress();
+                  pressOriginRef.current = null;
+                }}
+                onPointerCancel={() => {
+                  clearLongPress();
+                  pressOriginRef.current = null;
+                }}
+                onClick={() => {
+                  if (!activePhotoUrl || longPressFiredRef.current) {
+                    longPressFiredRef.current = false;
+                    return;
+                  }
+                  setZoomOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (activePhotoUrl && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    setZoomOpen(true);
+                  }
+                }}
+                onContextMenu={(e) => {
+                  if (activePhotoUrl) e.preventDefault();
+                }}
                 className={cn(
-                  'w-full rounded-[24px]',
-                  variant === 'panel' ? 'aspect-[4/3.7]' : 'aspect-[4/4.2]'
+                  'select-none',
+                  activePhotoUrl && 'cursor-zoom-in'
                 )}
+              >
+                <GarmentVisual
+                  item={item}
+                  variant={photoView}
+                  className={cn(
+                    'w-full rounded-[24px]',
+                    variant === 'panel' ? 'aspect-[4/3.7]' : 'aspect-[4/4.2]'
+                  )}
+                />
+              </div>
+
+              {activePhotoUrl && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setZoomOpen(true);
+                  }}
+                  aria-label="Zoom photo"
+                  className="dock-surface absolute start-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-primary)] transition active:scale-95"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+
+              <PhotoLightboxModal
+                open={zoomOpen}
+                src={activePhotoUrl}
+                alt={item.name}
+                filename={
+                  activePhotoUrl
+                    ? buildDownloadFilename(item.name, photoView, activePhotoUrl)
+                    : 'dolaby-item.webp'
+                }
+                isFlatLay={photoView === 'flatlay'}
+                onClose={() => setZoomOpen(false)}
               />
 
               {hasBothPhotos && (
