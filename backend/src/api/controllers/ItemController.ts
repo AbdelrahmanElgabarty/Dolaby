@@ -1,11 +1,15 @@
 import { NextFunction, Request, Response } from 'express';
 import { currentUserId } from '../middleware/authenticate';
 import { ItemService } from '../../services/items/ItemService';
+import { PhotoService } from '../../services/media/PhotoService';
 import { ItemStatus } from '../../domain/enums/ItemStatus';
 import { NotFoundError, ValidationError } from '../../domain/errors/AppError';
 
 export class ItemController {
-  constructor(private readonly service: ItemService) {}
+  constructor(
+    private readonly service: ItemService,
+    private readonly photos?: PhotoService
+  ) {}
 
   private userId(req: Request): number {
     return currentUserId(req);
@@ -69,6 +73,23 @@ export class ItemController {
       const id = this.itemId(req);
       await this.service.deleteItem(this.userId(req), id);
       res.json({ id });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  uploadPhoto = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!this.photos) {
+        throw new Error('Photo service is not configured');
+      }
+      const id = this.itemId(req);
+      const file = (req as Request & { file?: { buffer: Buffer } }).file;
+      if (!file || !file.buffer) {
+        throw new ValidationError('Photo file is required (multipart field "photo")');
+      }
+      const { item, jobId } = await this.photos.uploadPhoto(this.userId(req), id, file.buffer);
+      res.status(202).json({ ...item, jobId });
     } catch (err) {
       next(err);
     }
