@@ -10,7 +10,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icons/dolaby-icon.svg', 'icons/apple-touch-icon.png', 'theme-init.js'],
       manifest: {
         name: 'Dolaby · دولابي',

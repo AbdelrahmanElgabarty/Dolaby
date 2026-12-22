@@ -366,6 +366,8 @@ export const EN = {
   'exit.desc': 'Are you sure you want to leave the app?',
   'exit.stay': 'Stay',
   'exit.leave': 'Exit',
+  'pwa.updateTitle': 'Update ready',
+  'pwa.updateAction': 'Refresh',
 } as const;
 
 export type TranslationKey = keyof typeof EN;
@@ -695,6 +697,8 @@ export const AR: Record<TranslationKey, string> = {
   'exit.desc': 'هل أنت متأكد أنك تريد إغلاق التطبيق؟',
   'exit.stay': 'البقاء',
   'exit.leave': 'خروج',
+  'pwa.updateTitle': 'يتوفر تحديث جديد',
+  'pwa.updateAction': 'تحديث',
 };
 
 export const AR_EG: Record<TranslationKey, string> = {
@@ -1022,6 +1026,8 @@ export const AR_EG: Record<TranslationKey, string> = {
   'exit.desc': 'متأكد إنك عايز تخرج من التطبيق؟',
   'exit.stay': 'خلّيني',
   'exit.leave': 'اخرج',
+  'pwa.updateTitle': 'في تحديث جديد جاهز',
+  'pwa.updateAction': 'حدّث',
 };
 
 const DICTIONARIES: Record<Language, Record<TranslationKey, string>> = {

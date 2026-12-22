@@ -11,6 +11,7 @@ import { ExitConfirmModal } from './components/ExitConfirmModal';
 import { InsightsView } from './components/InsightsView';
 import { ItemDetailSheet } from './components/ItemDetailSheet';
 import { ProfileSheet } from './components/ProfileSheet';
+import { PwaUpdateToast } from './components/PwaUpdateToast';
 import { SnapOnboardingSheet } from './components/SnapOnboardingSheet';
 import { StudioView } from './components/StudioView';
 import { useMobileBackGuard } from './hooks/useMobileBackGuard';
@@ -109,6 +110,7 @@ export function App() {
           },
         }}
       />
+      <PwaUpdateToast />
 
       <AnimatePresence mode="wait">
         {status === 'booting' ? (
