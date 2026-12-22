@@ -32,7 +32,8 @@ export function BottomDock() {
         {active && (
           <motion.span
             layoutId="dolaby-dock-pill"
-            transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+            initial={false}
+            transition={{ type: 'spring', stiffness: 460, damping: 36 }}
             className="absolute inset-x-1 inset-y-1 rounded-2xl bg-[var(--bg-muted)]"
           />
         )}

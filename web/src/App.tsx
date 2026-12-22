@@ -112,76 +112,62 @@ export function App() {
       />
       <PwaUpdateToast />
 
-      <AnimatePresence mode="wait">
-        {status === 'booting' ? (
-          <motion.div
-            key="shell-booting"
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0, scale: 0.985 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="flex min-h-dvh flex-col items-center justify-center bg-[var(--bg-canvas)]"
-          >
-            <motion.div
-              animate={{ scale: [1, 1.05, 1], opacity: [0.85, 1, 0.85] }}
-              transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
-              className="flex flex-col items-center gap-3"
-            >
-              <BrandMark size={54} className="rounded-2xl" />
-              <span className="text-[14px] font-semibold tracking-tight text-[var(--ink-secondary)]">
-                {useUiStore.getState().t('app.name')}
-              </span>
-            </motion.div>
-          </motion.div>
-        ) : status === 'anonymous' ? (
-          <motion.div
-            key="shell-auth"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <AuthScreen />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="shell-app"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="flex min-h-dvh flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] md:ps-[76px] lg:ps-[236px] xl:ps-[252px]"
-          >
-            <DesktopRail />
-            <AppHeader />
+      {status === 'booting' ? (
+        <div className="flex min-h-dvh flex-col items-center justify-center bg-[var(--bg-canvas)]">
+          <div className="flex flex-col items-center gap-3">
+            <BrandMark size={54} className="rounded-2xl" />
+            <span className="text-[14px] font-semibold tracking-tight text-[var(--ink-secondary)] opacity-80">
+              {useUiStore.getState().t('app.name')}
+            </span>
+          </div>
+        </div>
+      ) : status === 'anonymous' ? (
+        <motion.div
+          key="shell-auth"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.16, ease: 'easeOut' }}
+        >
+          <AuthScreen />
+        </motion.div>
+      ) : (
+        <motion.div
+          key="shell-app"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.16, ease: 'easeOut' }}
+          className="flex min-h-dvh flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] md:ps-[76px] lg:ps-[236px] xl:ps-[252px]"
+        >
+          <DesktopRail />
+          <AppHeader />
 
-            <main className="flex-1">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeTab}
-                  initial={{ opacity: 0, y: 10, scale: 0.992 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.994 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  {activeTab === 'studio' && <StudioView />}
-                  {activeTab === 'closet' && <ClosetView />}
-                  {activeTab === 'insights' && <InsightsView />}
-                </motion.div>
-              </AnimatePresence>
-            </main>
+          <main className="flex-1">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {activeTab === 'studio' && <StudioView />}
+                {activeTab === 'closet' && <ClosetView />}
+                {activeTab === 'insights' && <InsightsView />}
+              </motion.div>
+            </AnimatePresence>
+          </main>
 
-            <BottomDock />
-            <ItemDetailSheet />
-            <SnapOnboardingSheet />
-            <ProfileSheet />
-            <ExitConfirmModal
-              open={exitConfirmOpen}
-              onCancel={cancelExit}
-              onConfirm={confirmExit}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+          <BottomDock />
+          <ItemDetailSheet />
+          <SnapOnboardingSheet />
+          <ProfileSheet />
+          <ExitConfirmModal
+            open={exitConfirmOpen}
+            onCancel={cancelExit}
+            onConfirm={confirmExit}
+          />
+        </motion.div>
+      )}
     </MotionConfig>
   );
 }
