@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { BrandMark } from './BrandMark';
 import { useAuthStore } from '../store/useAuthStore';
 import { LANG_FULL_LABELS } from '../lib/i18n';
-import { isPasskeySupported, signInWithPasskey } from '../lib/passkeys';
+import { hasLocalPasskeyEnabled, isPasskeySupported, signInWithPasskey } from '../lib/passkeys';
 import { useUiStore } from '../store/useUiStore';
 import { ApiError } from '../lib/api';
 
@@ -290,7 +290,7 @@ export function AuthScreen() {
             )}
           </button>
 
-          {mode === 'login' && isPasskeySupported() && (
+          {mode === 'login' && isPasskeySupported() && hasLocalPasskeyEnabled() && (
             <button
               type="button"
               disabled={submitting}

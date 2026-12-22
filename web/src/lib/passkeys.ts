@@ -7,6 +7,30 @@ export interface PasskeySummary {
   createdAt: string;
 }
 
+const BIOMETRIC_ENABLED_KEY = 'dolaby.biometricEnabled';
+
+export function hasLocalPasskeyEnabled(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(BIOMETRIC_ENABLED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setLocalPasskeyEnabled(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (enabled) {
+      window.localStorage.setItem(BIOMETRIC_ENABLED_KEY, 'true');
+    } else {
+      window.localStorage.removeItem(BIOMETRIC_ENABLED_KEY);
+    }
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
 export function isPasskeySupported(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -63,11 +87,13 @@ export async function registerDevicePasskey(
 
   const response = await startRegistration({ optionsJSON: options });
 
-  return postJson<PasskeySummary>(
+  const created = await postJson<PasskeySummary>(
     '/auth/passkeys/register/verify',
     { challengeId, response, deviceName },
     accessToken
   );
+  setLocalPasskeyEnabled(true);
+  return created;
 }
 
 export async function signInWithPasskey(): Promise<AuthResponse> {
