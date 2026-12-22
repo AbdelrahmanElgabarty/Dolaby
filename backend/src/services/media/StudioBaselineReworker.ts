@@ -133,13 +133,25 @@ export async function renderStudioCanvas(input: Buffer, runCutout: boolean): Pro
   const prepared = await sharp(input)
     .rotate()
     .resize({ width: INNER_MAX_SIZE, height: INNER_MAX_SIZE, fit: 'inside', withoutEnlargement: true })
-    .modulate({ brightness: 1.03, saturation: 1.04 })
+    .normalise({ lower: 1, upper: 99 })
+    .modulate({ brightness: 1.05, saturation: 1.06 })
+    .sharpen({ sigma: 0.7 })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
 
-  if (runCutout) {
-    applyBorderCutout(prepared.data, prepared.info.width, prepared.info.height);
+  // Skip border flood-fill when the image already has a transparent cutout from on-device AI.
+  const { width, height } = prepared.info;
+  const cornerAlphas = [
+    prepared.data[3],
+    prepared.data[(width - 1) * 4 + 3],
+    prepared.data[((height - 1) * width) * 4 + 3],
+    prepared.data[((height - 1) * width + (width - 1)) * 4 + 3],
+  ];
+  const alreadyCutOut = cornerAlphas.filter((a) => a < 100).length >= 2;
+
+  if (runCutout && !alreadyCutOut) {
+    applyBorderCutout(prepared.data, width, height);
   }
 
   let cutoutPng = await sharp(prepared.data, {

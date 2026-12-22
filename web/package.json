@@ -11,6 +11,7 @@
     "test:watch": "vitest --maxWorkers=2"
   },
   "dependencies": {
+    "@imgly/background-removal": "^1.7.0",
     "@simplewebauthn/browser": "^14.2.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.469.0",

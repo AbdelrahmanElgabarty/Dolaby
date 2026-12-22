@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { cn } from '../lib/cn';
 import { ApiError } from '../lib/api';
+import { removeImageBackground } from '../lib/backgroundRemoval';
 import {
   detectDominantColorName,
   parseSelectedSeasons,
@@ -145,29 +146,38 @@ export function SnapOnboardingSheet() {
         maxDimension: 1400,
         quality: 0.84,
       });
-      const detectedColor = await detectDominantColorName(compressed.blob);
+
+      // Free ($0) on-device AI background removal: strips messy rooms, chairs, and rugs.
+      const cutOutBlob = await removeImageBackground(compressed.blob);
+      const uploadBlob = cutOutBlob ?? compressed.blob;
+      const uploadExt = cutOutBlob ? 'png' : compressed.extension;
+      const uploadPreview = cutOutBlob ? URL.createObjectURL(cutOutBlob) : compressed.previewUrl;
+
+      // Detect garment color from the cutout itself (not the room background!).
+      const detectedColor = await detectDominantColorName(uploadBlob);
 
       patchDraft(localId, (d) => ({
         ...d,
-        previewUrl: compressed.previewUrl,
+        previewUrl: uploadPreview,
         ...(detectedColor ? { color: detectedColor.toLowerCase() } : {}),
         stage: 'uploading',
       }));
       URL.revokeObjectURL(initialPreview);
+      if (cutOutBlob) URL.revokeObjectURL(compressed.previewUrl);
 
       // Placeholder tags allow Gemini auto-tagger on backend worker to populate real fields.
       const created = await createItem({
         name: lang === 'ar-EG' ? 'حتة جديدة' : lang === 'ar' ? 'قطعة جديدة' : 'New Garment',
         category: 'unknown',
-        color: 'unknown',
+        color: detectedColor ? detectedColor.toLowerCase() : 'unknown',
         season: 'unknown',
         fabric: 'unknown',
       });
 
       patchDraft(localId, (d) => ({ ...d, itemId: created.id }));
 
-      const filename = buildUploadFileName(file.name, compressed.extension);
-      const uploaded = await uploadItemPhoto(created.id, compressed.blob, filename);
+      const filename = buildUploadFileName(file.name, uploadExt);
+      const uploaded = await uploadItemPhoto(created.id, uploadBlob, filename);
 
       patchDraft(localId, (d) => ({
         ...d,
