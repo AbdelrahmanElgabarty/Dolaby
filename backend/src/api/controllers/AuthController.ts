@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { ValidationError } from '../../domain/errors/AppError';
-import { AccountChanges, AuthService } from '../../services/auth/AuthService';
+import { AccountChanges, AuthService, REFRESH_TTL_MS } from '../../services/auth/AuthService';
 import { currentUserId } from '../middleware/authenticate';
 
 // Reads email and password from a request body and rejects anything that is not text.
@@ -34,25 +34,31 @@ function accountChangesFrom(body: unknown): AccountChanges {
 }
 
 const REFRESH_COOKIE_NAME = 'dolaby_refresh';
-const REFRESH_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+export const REFRESH_MAX_AGE_MS = REFRESH_TTL_MS;
+
+function refreshCookieOptions() {
+  const rawSameSite = (process.env.COOKIE_SAMESITE ?? 'lax').trim().toLowerCase();
+  const sameSite: 'lax' | 'none' | 'strict' =
+    rawSameSite === 'none' || rawSameSite === 'strict' ? rawSameSite : 'lax';
+  // Browsers reject SameSite=None cookies unless Secure is also set.
+  const secure = sameSite === 'none' || process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure,
+    sameSite,
+    path: '/auth',
+  };
+}
 
 function setRefreshCookie(res: Response, token: string): void {
   res.cookie(REFRESH_COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/auth',
+    ...refreshCookieOptions(),
     maxAge: REFRESH_MAX_AGE_MS,
   });
 }
 
 function clearRefreshCookie(res: Response): void {
-  res.clearCookie(REFRESH_COOKIE_NAME, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/auth',
-  });
+  res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions());
 }
 
 export class AuthController {

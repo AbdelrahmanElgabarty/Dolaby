@@ -43,11 +43,12 @@ export class PgWearLogRepository implements IWearLogRepository {
     );
     if (res.rows.length === 0) return [];
     const ids = res.rows.map((r) => r.id);
+    const placeholders = ids.map((_, idx) => `$${idx + 1}`).join(', ');
     const itemsRes = await this.db.query<WearLogItemRow>(
       `SELECT wear_log_id, item_id FROM wear_log_items
-       WHERE wear_log_id = ANY($1)
+       WHERE wear_log_id IN (${placeholders})
        ORDER BY wear_log_id ASC, position ASC`,
-      [ids]
+      ids
     );
     const itemsMap = new Map<number, number[]>();
     for (const r of itemsRes.rows) {
