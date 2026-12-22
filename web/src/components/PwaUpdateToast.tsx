@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useUiStore } from '../store/useUiStore';
 
-const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
+const UPDATE_CHECK_INTERVAL_MS = 60 * 1000;
 
 export function PwaUpdateToast() {
   const { t } = useUiStore();
@@ -17,23 +17,15 @@ export function PwaUpdateToast() {
       if (!registration) return;
 
       const checkUpdate = () => {
-        if (navigator.onLine) {
+        if (navigator.onLine && document.visibilityState === 'visible') {
           void registration.update().catch(() => undefined);
         }
       };
 
-      const interval = window.setInterval(checkUpdate, UPDATE_CHECK_INTERVAL_MS);
-      const onVisibilityChange = () => {
-        if (document.visibilityState === 'visible') {
-          checkUpdate();
-        }
-      };
-      document.addEventListener('visibilitychange', onVisibilityChange);
-
-      return () => {
-        window.clearInterval(interval);
-        document.removeEventListener('visibilitychange', onVisibilityChange);
-      };
+      // Check immediately on launch, every 60s while visible, and when returning from background.
+      checkUpdate();
+      window.setInterval(checkUpdate, UPDATE_CHECK_INTERVAL_MS);
+      document.addEventListener('visibilitychange', checkUpdate);
     },
   });
 
