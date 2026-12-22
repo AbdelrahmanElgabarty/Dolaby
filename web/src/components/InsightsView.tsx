@@ -13,6 +13,8 @@ import {
 import {
   AlertCircle,
   CalendarDays,
+  ChevronDown,
+  ChevronUp,
   RefreshCw,
   Sparkles,
   TrendingDown,
@@ -37,6 +39,7 @@ export function InsightsView() {
   const { items, archivedItems, gaps, wearLogs, wearStats, refreshGapsAndWear } = useWardrobeStore();
 
   const [selectedOccasion, setSelectedOccasion] = useState<Occasion>('casual');
+  const [showFullMatrix, setShowFullMatrix] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const itemMap = useMemo(() => {
@@ -59,7 +62,7 @@ export function InsightsView() {
       return {
         key,
         dayNum: dt.getUTCDate(),
-        weekday: new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-US', {
+        weekday: new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'ar-EG', {
           weekday: 'narrow',
           timeZone: 'UTC',
         }).format(dt),
@@ -249,113 +252,190 @@ export function InsightsView() {
         )}
       </div>
 
-      {/* Coverage Matrix & Hard Gaps */}
+      {/* Wardrobe Readiness (simple Occasion summary, detailed grid hidden by default) */}
       {gaps && (
         <div className="card-surface rounded-[28px] p-4 lg:col-span-7 lg:p-5">
-          <div className="mb-3">
+          <div className="mb-4">
             <h3 className="text-[16px] font-semibold text-[var(--ink-primary)]">
-              {t('insights.coverageTitle')}
+              {lang === 'ar-EG' ? 'دولابك جاهز قد إيه' : lang === 'ar' ? 'جاهزية خزانتك' : 'Wardrobe readiness'}
             </h3>
             <p className="text-[12px] text-[var(--ink-secondary)]">
-              {t('insights.coverageSubtitle', {
-                filled: gaps.coverage.filledCells,
-                total: gaps.coverage.totalCells,
-              })}
+              {lang === 'ar-EG'
+                ? 'دوس على أي مناسبة عشان تشوف إيه اللي ناقصك بسرعة.'
+                : lang === 'ar'
+                  ? 'اضغط على أي مناسبة لمعرفة القطع الناقصة بسرعة.'
+                  : 'Tap any occasion to see what you’re missing at a glance.'}
             </p>
           </div>
 
-          <div className="no-scrollbar mb-3 flex gap-1.5 overflow-x-auto">
-            {OCCASIONS.map((occ) => (
-              <button
-                key={occ}
-                type="button"
-                onClick={() => setSelectedOccasion(occ)}
-                className={cn(
-                  'shrink-0 rounded-full border px-3 py-1 text-[12px] font-semibold transition',
-                  selectedOccasion === occ
-                    ? 'border-[var(--ink-primary)] bg-[var(--accent-primary)] text-[var(--accent-ink)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]'
-                )}
-              >
-                {translateDynamic(lang, 'occasion', occ)}
-              </button>
-            ))}
-          </div>
+          <div className="space-y-2.5">
+            {OCCASIONS.map((occ) => {
+              let filled = 0;
+              let total = 0;
+              for (const season of SEASONS) {
+                for (const slot of OUTFIT_SLOTS) {
+                  total += 1;
+                  if ((gaps.coverage.matrix[occ]?.[season]?.[slot] ?? 0) > 0) filled += 1;
+                }
+              }
+              const pct = total > 0 ? Math.round((filled / total) * 100) : 0;
+              const isSelected = selectedOccasion === occ;
+              const missingForOcc = hardGaps.filter((g) => g.occasion === occ);
+              const statusLabel =
+                pct >= 75
+                  ? lang === 'en'
+                    ? 'Ready'
+                    : 'جاهز'
+                  : pct >= 35
+                    ? lang === 'ar-EG'
+                      ? 'قربت تكمّل'
+                      : lang === 'ar'
+                        ? 'جيد'
+                        : 'Getting there'
+                    : lang === 'ar-EG'
+                      ? 'ناقصك أساسيات'
+                      : lang === 'ar'
+                        ? 'ناقص أساسيات'
+                        : 'Needs basics';
+              const statusTone =
+                pct >= 75
+                  ? 'text-[var(--accent-sage)] bg-[var(--accent-sage-soft)]'
+                  : pct >= 35
+                    ? 'text-[var(--accent-amber)] bg-[var(--accent-amber-soft)]'
+                    : 'text-[var(--ink-secondary)] bg-[var(--bg-muted)]';
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-separate border-spacing-1 text-center text-[11px]">
-              <thead>
-                <tr>
-                  <th className="py-1 text-start font-medium text-[var(--ink-tertiary)]" />
-                  {SEASONS.map((s) => (
-                    <th key={s} className="py-1 font-semibold text-[var(--ink-secondary)]">
-                      {translateDynamic(lang, 'season', s)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {OUTFIT_SLOTS.map((slot) => (
-                  <tr key={slot}>
-                    <td className="pe-1 text-start font-medium text-[var(--ink-secondary)]">
-                      {translateDynamic(lang, 'slot', slot)}
-                    </td>
-                    {SEASONS.map((season) => {
-                      const count = gaps.coverage.matrix[selectedOccasion]?.[season]?.[slot] ?? 0;
-                      return (
-                        <td
-                          key={season}
-                          className={cn(
-                            'tabular-nums rounded-lg py-2 font-semibold',
-                            count === 0
-                              ? 'bg-[var(--bg-muted)] text-[var(--ink-tertiary)]'
-                              : count === 1
-                                ? 'bg-[var(--accent-sage-soft)] text-[var(--accent-sage)]'
-                                : 'bg-[var(--accent-sage)] text-white'
-                          )}
+              return (
+                <button
+                  key={occ}
+                  type="button"
+                  onClick={() => setSelectedOccasion(occ)}
+                  className={cn(
+                    'w-full rounded-2xl border p-3 text-start transition',
+                    isSelected
+                      ? 'border-[var(--ink-primary)] bg-[var(--bg-canvas)]'
+                      : 'border-[var(--border-subtle)] bg-transparent hover:bg-[var(--bg-canvas)]/60'
+                  )}
+                >
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-[14px] font-semibold text-[var(--ink-primary)]">
+                      {translateDynamic(lang, 'occasion', occ)}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', statusTone)}>
+                        {statusLabel}
+                      </span>
+                      <span className="tabular-nums text-[12px] font-semibold text-[var(--ink-secondary)]">
+                        {pct}%
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]">
+                    <div
+                      className={cn(
+                        'h-full rounded-full transition-all',
+                        pct >= 75
+                          ? 'bg-[var(--accent-sage)]'
+                          : pct >= 35
+                            ? 'bg-[var(--accent-amber)]'
+                            : 'bg-[var(--ink-tertiary)]'
+                      )}
+                      style={{ width: `${Math.max(pct, pct > 0 ? 6 : 0)}%` }}
+                    />
+                  </div>
+                  {isSelected && missingForOcc.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {missingForOcc.slice(0, 4).map((gap) => (
+                        <span
+                          key={`${gap.occasion}-${gap.season}-${gap.slot}`}
+                          className="rounded-full bg-[var(--accent-danger-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-danger)]"
                         >
-                          {count}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                          {t('insights.hardGapMissing', {
+                            season: translateDynamic(lang, 'season', gap.season),
+                            occasion: translateDynamic(lang, 'occasion', gap.occasion),
+                            slot: translateDynamic(lang, 'slot', gap.slot),
+                          })}
+                        </span>
+                      ))}
+                      {missingForOcc.length > 4 && (
+                        <span className="rounded-full bg-[var(--bg-muted)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
+                          +{missingForOcc.length - 4}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {isSelected && missingForOcc.length === 0 && (
+                    <p className="mt-2 text-[12px] font-medium text-[var(--accent-sage)]">
+                      {t('insights.noHardGaps')}
+                    </p>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
-            <p className="mb-2 text-[12px] font-semibold text-[var(--ink-secondary)]">
-              {t('insights.hardGapsTitle')}
-            </p>
-            {hardGaps.length === 0 ? (
-              <p className="text-[13px] font-medium text-[var(--accent-sage)]">
-                {t('insights.noHardGaps')}
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {hardGaps
-                  .filter((g) => g.occasion === selectedOccasion)
-                  .slice(0, 8)
-                  .map((gap) => (
-                    <span
-                      key={`${gap.occasion}-${gap.season}-${gap.slot}`}
-                      className={cn(
-                        'rounded-full px-2.5 py-1 text-[11px] font-medium',
-                        gap.priority === 'high'
-                          ? 'bg-[var(--accent-danger-soft)] text-[var(--accent-danger)]'
-                          : gap.priority === 'medium'
-                            ? 'bg-[var(--accent-amber-soft)] text-[var(--accent-amber)]'
-                            : 'bg-[var(--bg-muted)] text-[var(--ink-secondary)]'
-                      )}
-                    >
-                      {t('insights.hardGapMissing', {
-                        season: translateDynamic(lang, 'season', gap.season),
-                        occasion: translateDynamic(lang, 'occasion', gap.occasion),
-                        slot: translateDynamic(lang, 'slot', gap.slot),
-                      })}
-                    </span>
-                  ))}
+            <button
+              type="button"
+              onClick={() => setShowFullMatrix((prev) => !prev)}
+              className="flex w-full items-center justify-between text-[12px] font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            >
+              <span>
+                {showFullMatrix
+                  ? lang === 'ar-EG'
+                    ? 'اخفي التفاصيل'
+                    : lang === 'ar'
+                      ? 'إخفاء التفاصيل'
+                      : 'Hide detailed breakdown'
+                  : lang === 'ar-EG'
+                    ? 'وريني التفاصيل كلها'
+                    : lang === 'ar'
+                      ? 'عرض التفاصيل الكاملة'
+                      : 'Show detailed breakdown'}
+              </span>
+              {showFullMatrix ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </button>
+
+            {showFullMatrix && (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full border-separate border-spacing-1 text-center text-[11px]">
+                  <thead>
+                    <tr>
+                      <th className="py-1 text-start font-medium text-[var(--ink-tertiary)]" />
+                      {SEASONS.map((s) => (
+                        <th key={s} className="py-1 font-semibold text-[var(--ink-secondary)]">
+                          {translateDynamic(lang, 'season', s)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {OUTFIT_SLOTS.map((slot) => (
+                      <tr key={slot}>
+                        <td className="pe-1 text-start font-medium text-[var(--ink-secondary)]">
+                          {translateDynamic(lang, 'slot', slot)}
+                        </td>
+                        {SEASONS.map((season) => {
+                          const count = gaps.coverage.matrix[selectedOccasion]?.[season]?.[slot] ?? 0;
+                          return (
+                            <td
+                              key={season}
+                              className={cn(
+                                'tabular-nums rounded-lg py-2 font-semibold',
+                                count === 0
+                                  ? 'bg-[var(--bg-muted)] text-[var(--ink-tertiary)]'
+                                  : count === 1
+                                    ? 'bg-[var(--accent-sage-soft)] text-[var(--accent-sage)]'
+                                    : 'bg-[var(--accent-sage)] text-white'
+                              )}
+                            >
+                              {count}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>

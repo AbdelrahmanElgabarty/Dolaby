@@ -3,6 +3,7 @@ import { ArrowRight, Loader2, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { motion } from 'motion/react';
 import { BrandMark } from './BrandMark';
 import { useAuthStore } from '../store/useAuthStore';
+import { LANG_FULL_LABELS } from '../lib/i18n';
 import { useUiStore } from '../store/useUiStore';
 import { ApiError } from '../lib/api';
 
@@ -42,7 +43,7 @@ export function AuthScreen() {
           onClick={toggleLang}
           className="flex h-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-[12px] font-semibold text-[var(--ink-primary)] transition active:scale-95"
         >
-          {lang === 'en' ? 'العربية' : 'English'}
+          {LANG_FULL_LABELS[lang]}
         </button>
         <button
           type="button"

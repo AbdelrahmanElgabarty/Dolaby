@@ -150,7 +150,7 @@ export function SnapOnboardingSheet() {
 
       // Placeholder tags allow Gemini auto-tagger on backend worker to populate real fields.
       const created = await createItem({
-        name: lang === 'ar' ? 'قطعة جديدة' : 'New Garment',
+        name: lang === 'ar-EG' ? 'حتة جديدة' : lang === 'ar' ? 'قطعة جديدة' : 'New Garment',
         category: 'unknown',
         color: 'unknown',
         season: 'unknown',

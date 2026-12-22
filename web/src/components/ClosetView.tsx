@@ -179,7 +179,7 @@ export function ClosetView() {
                 type="button"
                 onClick={() => setSlotFilter(pill.id)}
                 className={cn(
-                  'shrink-0 rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition active:scale-95',
+                  'min-h-[38px] shrink-0 rounded-full border px-3.5 py-2 text-[12px] font-semibold transition active:scale-95',
                   slotFilter === pill.id
                     ? 'border-[var(--ink-primary)] bg-[var(--accent-primary)] text-[var(--accent-ink)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
@@ -199,7 +199,7 @@ export function ClosetView() {
                   type="button"
                   onClick={() => setSeasonFilter(seasonFilter === season ? 'all' : season)}
                   className={cn(
-                    'shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                    'min-h-[34px] shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-medium transition active:scale-95',
                     seasonFilter === season
                       ? 'border-[var(--accent-warm)] bg-[var(--accent-warm-soft)] text-[var(--accent-warm)]'
                       : 'border-transparent bg-[var(--bg-muted)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'

@@ -1,4 +1,4 @@
-import { Camera, Grid2x2, Sparkles, TrendingUp, User } from 'lucide-react';
+import { Camera, Grid2x2, Plus, TrendingUp, User } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn } from '../lib/cn';
 import type { AppTab } from '../lib/types';
@@ -14,7 +14,7 @@ export function BottomDock() {
   }: {
     tab: AppTab;
     label: string;
-    Icon: typeof Sparkles;
+    Icon: typeof Camera;
   }) => {
     const active = activeTab === tab;
     return (
@@ -48,7 +48,7 @@ export function BottomDock() {
       className="safe-pb-dock pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden"
     >
       <div className="dock-surface pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-1 rounded-[26px] px-2 py-1.5">
-        <NavItem tab="studio" label={t('nav.studio')} Icon={Sparkles} />
+        <NavItem tab="studio" label={t('nav.studio')} Icon={Camera} />
         <NavItem tab="closet" label={t('nav.closet')} Icon={Grid2x2} />
 
         <div className="flex shrink-0 flex-col items-center px-1.5">
@@ -59,7 +59,7 @@ export function BottomDock() {
             aria-label={t('nav.snap')}
             className="relative -mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--accent-ink)] shadow-[0_10px_24px_-6px_rgba(28,25,23,0.45)] ring-4 ring-[var(--bg-canvas)] transition dark:shadow-[0_10px_28px_-4px_rgba(0,0,0,0.75)]"
           >
-            <Camera className="h-6 w-6" strokeWidth={2.1} />
+            <Plus className="h-6 w-6" strokeWidth={2.4} />
           </motion.button>
           <span className="mt-0.5 text-[10px] font-semibold leading-none text-[var(--ink-secondary)]">
             {t('nav.snap')}

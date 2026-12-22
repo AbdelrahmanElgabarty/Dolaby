@@ -58,7 +58,9 @@ export const useUiStore = create<UiState>((set, get) => ({
   },
 
   toggleLang: () => {
-    const next: Language = get().lang === 'en' ? 'ar' : 'en';
+    const order: Language[] = ['en', 'ar', 'ar-EG'];
+    const current = get().lang;
+    const next = order[(order.indexOf(current) + 1) % order.length];
     applyLangToDom(next);
     set({ lang: next });
   },

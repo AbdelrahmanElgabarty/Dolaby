@@ -12,7 +12,7 @@ import { ItemDetailSheet } from './components/ItemDetailSheet';
 import { ProfileSheet } from './components/ProfileSheet';
 import { SnapOnboardingSheet } from './components/SnapOnboardingSheet';
 import { StudioView } from './components/StudioView';
-import { applyLangToDom } from './lib/i18n';
+import { applyLangToDom, isRtlLang } from './lib/i18n';
 import { applyThemeToDom } from './lib/theme';
 import { useAuthStore } from './store/useAuthStore';
 import { useUiStore } from './store/useUiStore';
@@ -84,7 +84,7 @@ export function App() {
     };
   }, [status, loadOfflineCache, syncAll]);
 
-  const dir = lang === 'ar' ? 'rtl' : 'ltr';
+  const dir = isRtlLang(lang) ? 'rtl' : 'ltr';
 
   return (
     <MotionConfig reducedMotion="user">
@@ -118,11 +118,11 @@ export function App() {
       ) : status === 'anonymous' ? (
         <AuthScreen />
       ) : (
-        <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)] lg:ps-[236px] xl:ps-[252px]">
+        <div className="flex min-h-dvh flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] lg:ps-[236px] xl:ps-[252px]">
           <DesktopRail />
           <AppHeader />
 
-          <main className="min-h-dvh">
+          <main className="flex-1">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}

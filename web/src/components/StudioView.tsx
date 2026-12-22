@@ -278,7 +278,7 @@ export function StudioView() {
     }
   };
 
-  const todayLabel = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-US', {
+  const todayLabel = new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'ar-EG', {
     weekday: 'long',
     month: 'short',
     day: 'numeric',

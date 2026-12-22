@@ -6,13 +6,13 @@ import {
   Moon,
   Plus,
   RefreshCw,
-  Sparkles,
   Sun,
   TrendingUp,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { BrandMark } from './BrandMark';
 import { cn } from '../lib/cn';
+import { LANG_SHORT_LABELS } from '../lib/i18n';
 import type { AppTab } from '../lib/types';
 import { useAuthStore } from '../store/useAuthStore';
 import { useUiStore } from '../store/useUiStore';
@@ -38,8 +38,8 @@ export function DesktopRail() {
   const itemsCount = useWardrobeStore((s) => s.items.length);
   const syncAll = useWardrobeStore((s) => s.syncAll);
 
-  const navItems: Array<{ tab: AppTab; label: string; Icon: typeof Sparkles; count?: number }> = [
-    { tab: 'studio', label: t('nav.studio'), Icon: Sparkles },
+  const navItems: Array<{ tab: AppTab; label: string; Icon: typeof Camera; count?: number }> = [
+    { tab: 'studio', label: t('nav.studio'), Icon: Camera },
     { tab: 'closet', label: t('nav.closet'), Icon: Grid2x2, count: itemsCount },
     { tab: 'insights', label: t('nav.insights'), Icon: TrendingUp },
   ];
@@ -178,7 +178,7 @@ export function DesktopRail() {
             className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 text-[12px] font-semibold text-[var(--ink-primary)] transition hover:bg-[var(--bg-muted)] active:scale-95"
           >
             <Globe className="h-3.5 w-3.5" />
-            <span>{lang === 'en' ? 'ع' : 'EN'}</span>
+            <span>{LANG_SHORT_LABELS[lang]}</span>
           </button>
         </div>
 

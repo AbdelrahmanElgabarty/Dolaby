@@ -77,7 +77,7 @@ export function ProfileSheet() {
   };
 
   const formattedSync = lastSyncedAt
-    ? new Date(lastSyncedAt).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', {
+    ? new Date(lastSyncedAt).toLocaleTimeString(lang === 'en' ? 'en-US' : 'ar-EG', {
         hour: '2-digit',
         minute: '2-digit',
       })
@@ -214,12 +214,12 @@ export function ProfileSheet() {
             <Globe className="h-3.5 w-3.5" />
             {t('profile.language')}
           </p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => setLang('en')}
               className={cn(
-                'rounded-2xl border px-4 py-2.5 text-[14px] font-semibold transition',
+                'rounded-2xl border px-3 py-2.5 text-[13px] font-semibold transition',
                 lang === 'en'
                   ? 'border-[var(--ink-primary)] bg-[var(--bg-muted)] text-[var(--ink-primary)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
@@ -231,13 +231,25 @@ export function ProfileSheet() {
               type="button"
               onClick={() => setLang('ar')}
               className={cn(
-                'rounded-2xl border px-4 py-2.5 text-[14px] font-semibold transition',
+                'rounded-2xl border px-3 py-2.5 text-[13px] font-semibold transition',
                 lang === 'ar'
                   ? 'border-[var(--ink-primary)] bg-[var(--bg-muted)] text-[var(--ink-primary)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
               )}
             >
               {t('profile.arabic')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang('ar-EG')}
+              className={cn(
+                'rounded-2xl border px-3 py-2.5 text-[13px] font-semibold transition',
+                lang === 'ar-EG'
+                  ? 'border-[var(--ink-primary)] bg-[var(--bg-muted)] text-[var(--ink-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]'
+              )}
+            >
+              مصري
             </button>
           </div>
         </div>

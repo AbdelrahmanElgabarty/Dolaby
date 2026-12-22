@@ -1,5 +1,6 @@
 import { CloudOff, Moon, RefreshCw, Sun } from 'lucide-react';
 import { BrandMark } from './BrandMark';
+import { LANG_SHORT_LABELS } from '../lib/i18n';
 import { useUiStore } from '../store/useUiStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useWardrobeStore } from '../store/useWardrobeStore';
@@ -52,26 +53,26 @@ export function AppHeader() {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={toggleLang}
             aria-label={t('profile.language')}
-            className="flex h-8 min-w-[36px] items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[12px] font-semibold text-[var(--ink-primary)] transition active:scale-95"
+            className="flex h-10 min-w-[40px] items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[12px] font-semibold text-[var(--ink-primary)] transition active:scale-95"
           >
-            {lang === 'en' ? 'ع' : 'EN'}
+            {LANG_SHORT_LABELS[lang]}
           </button>
 
           <button
             type="button"
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
             aria-label={t('profile.appearance')}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] transition active:scale-95"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] transition active:scale-95"
           >
             {resolvedTheme === 'dark' ? (
-              <Sun className="h-4 w-4" />
+              <Sun className="h-[18px] w-[18px]" />
             ) : (
-              <Moon className="h-4 w-4" />
+              <Moon className="h-[18px] w-[18px]" />
             )}
           </button>
 
@@ -80,9 +81,9 @@ export function AppHeader() {
               type="button"
               onClick={() => void syncAll({ silent: true })}
               aria-label={t('profile.syncNow')}
-              className="hidden h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition active:scale-95 sm:flex"
+              className="hidden h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition active:scale-95 sm:flex"
             >
-              <RefreshCw className={isSyncing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} />
+              <RefreshCw className={isSyncing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
             </button>
           )}
 
@@ -90,7 +91,7 @@ export function AppHeader() {
             type="button"
             onClick={() => setProfileOpen(true)}
             aria-label={t('nav.profile')}
-            className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[var(--accent-primary)] text-[12px] font-semibold text-[var(--accent-ink)] transition active:scale-95"
+            className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[var(--accent-primary)] text-[13px] font-semibold text-[var(--accent-ink)] transition active:scale-95"
           >
             {account?.avatarUrl ? (
               <img

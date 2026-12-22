@@ -705,7 +705,7 @@ export function ItemDetailSheet() {
 
   // On desktop outside ClosetView (Studio/Insights), render a sleek end-side slide-over inspector.
   if (isDesktop) {
-    const enterX = lang === 'ar' ? '-100%' : '100%';
+    const enterX = lang === 'ar' || lang === 'ar-EG' ? '-100%' : '100%';
     return (
       <AnimatePresence>
         {item && (
