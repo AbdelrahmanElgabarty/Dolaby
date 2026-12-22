@@ -76,13 +76,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
-    try {
-      await api.auth.logout();
-    } catch {
-      // Clear local session even if offline
-    }
-    await clearWardrobeSnapshot();
+    // Flip UI straight to login screen without waiting on network or IndexedDB.
+    const requestLogout = api.auth.logout().catch(() => undefined);
     set({ status: 'anonymous', user: null, account: null, accessToken: null });
+    void clearWardrobeSnapshot().catch(() => undefined);
+    await requestLogout;
   },
 
   loadAccount: async () => {

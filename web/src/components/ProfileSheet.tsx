@@ -98,10 +98,10 @@ export function ProfileSheet() {
   };
 
   const handleLogout = async () => {
-    await logout();
-    reset();
     setProfileOpen(false);
+    reset();
     toast.success(t('auth.signedOut'));
+    await logout();
   };
 
   const formattedSync = lastSyncedAt
