@@ -60,7 +60,8 @@ export class PhotoService implements ItemReferenceCleaner {
       originalKey: stored.key,
     });
 
-    if (previousOriginalKey && previousOriginalKey !== stored.key) {
+    const userPrefix = `users/${userId}/items/`;
+    if (previousOriginalKey && previousOriginalKey !== stored.key && previousOriginalKey.startsWith(userPrefix)) {
       await this.storage.delete(previousOriginalKey).catch(() => undefined);
     }
 
@@ -80,16 +81,18 @@ export class PhotoService implements ItemReferenceCleaner {
     const item = await this.items.findById(itemId);
     if (!item || item.userId !== userId) return;
 
+    const userPrefix = `users/${userId}/items/`;
     const keys = new Set<string>();
     for (const url of [item.originalPhotoUrl, item.photoUrl, item.thumbnailUrl]) {
       if (!url) continue;
       const key = this.storage.keyFromUrl(url);
-      if (key) keys.add(key);
+      // Only ever delete objects owned by this user (F1 defense-in-depth).
+      if (key && key.startsWith(userPrefix)) keys.add(key);
     }
 
     const itemJobs = await this.jobs.findByItem(itemId);
     for (const job of itemJobs) {
-      if (job.originalKey) keys.add(job.originalKey);
+      if (job.originalKey && job.originalKey.startsWith(userPrefix)) keys.add(job.originalKey);
       // Upload-time pictures stay after a redraw (for undo), so the item URLs may not list them.
       keys.add(`users/${userId}/items/${itemId}/flatlay-${job.id}.webp`);
       keys.add(`users/${userId}/items/${itemId}/thumb-${job.id}.webp`);

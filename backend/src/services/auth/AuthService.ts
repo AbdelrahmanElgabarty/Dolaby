@@ -6,6 +6,7 @@ import { ConflictError } from '../../domain/errors/ConflictError';
 import { IRefreshTokenRepository } from '../../repositories/implementations/pg/PgRefreshTokenRepository';
 import { IUserRepository } from '../../repositories/interfaces/IUserRepository';
 import { AttemptLimiter } from './AttemptLimiter';
+import { ILoginAttemptLimiter, InMemoryLoginAttemptLimiter } from './LoginAttemptLimiter';
 import { PasswordHasher } from './PasswordHasher';
 import { TokenService } from './TokenService';
 
@@ -84,7 +85,8 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly limiter: AttemptLimiter = new AttemptLimiter(),
     private readonly refreshTokens?: IRefreshTokenRepository,
-    private readonly clock: Clock = new SystemClock()
+    private readonly clock: Clock = new SystemClock(),
+    private readonly loginLimiter: ILoginAttemptLimiter = new InMemoryLoginAttemptLimiter(clock)
   ) {}
 
   async register(email: string, password: string, name = ''): Promise<PublicUser> {
@@ -101,13 +103,18 @@ export class AuthService {
   }
 
   async login(email: string, password: string): Promise<LoginResult> {
-    const user = await this.users.findByEmail(normalizeEmail(email));
+    const normalized = normalizeEmail(email);
+    await this.loginLimiter.assertNotLocked(normalized);
+
+    const user = await this.users.findByEmail(normalized);
     const passwordMatches = user !== null && (await this.hasher.verify(password, user.passwordHash));
 
     // One message for both cases, so attackers cannot tell which emails have accounts.
     if (!user || !passwordMatches) {
+      await this.loginLimiter.recordFailure(normalized);
       throw new UnauthorizedError('Invalid email or password');
     }
+    await this.loginLimiter.clear(normalized);
     return this.issueSessionForUser(user);
   }
 
@@ -195,6 +202,10 @@ export class AuthService {
     const passwordHash = newPassword === undefined ? undefined : await this.hasher.hash(newPassword);
     const updated = await this.users.update(userId, { email, passwordHash, name, avatarUrl });
     if (!updated) throw new UnauthorizedError('Authentication required');
+    // F2: Changing the password invalidates all existing refresh sessions across devices.
+    if (newPassword !== undefined && this.refreshTokens) {
+      await this.refreshTokens.revokeAllForUser(userId, this.clock.now());
+    }
     return toAccount(updated);
   }
 

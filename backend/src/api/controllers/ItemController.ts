@@ -42,6 +42,18 @@ export class ItemController {
   create = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = req.body && typeof req.body === 'object' ? { ...req.body } : {};
+      // Drop server-owned photo & visual analysis fields (F1).
+      delete body.originalPhotoUrl;
+      delete body.thumbnailUrl;
+      delete body.photoStatus;
+      delete body.photoError;
+      delete body.primaryHex;
+      delete body.secondaryHex;
+      delete body.colorTemperature;
+      delete body.pattern;
+      delete body.fit;
+      delete body.formality;
+      delete body.styleVibe;
       if (process.env.NODE_ENV === 'production' && typeof body.photoUrl === 'string' && body.photoUrl.trim()) {
         throw new ValidationError('External photo URLs are disabled; upload an image file instead.');
       }

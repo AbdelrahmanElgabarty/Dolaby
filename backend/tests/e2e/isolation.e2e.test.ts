@@ -113,13 +113,51 @@ describe('one user cannot reach another user’s data', () => {
     delete process.env.REDRAW_KEY;
   });
 
-  // KNOWN HOLE: POST /items accepts server-owned picture fields, and deleting an item deletes
-  // whatever files those fields point at. Change `it.failing` to `it` once fixed.
-  it.failing('cannot delete another user’s picture by pointing an own item at it', async () => {
+  it('cannot delete another user’s picture by pointing an own item at it', async () => {
     const { owner, intruder, storage, id } = await setup();
     const theirs = (await owner.get(`/items/${id}`).expect(200)).body.thumbnailUrl as string;
     const mine = (await intruder.post('/items').send({ ...shirt, thumbnailUrl: theirs }).expect(201)).body.id;
     await intruder.delete(`/items/${mine}`).expect(200);
     expect(await storage.get(storage.keyFromUrl(theirs)!)).not.toBeNull();
+  });
+
+  it('F2: changing password revokes other devices’ refresh tokens while refreshing the current one', async () => {
+    const app = createApp({ enableRateLimit: false });
+    const email = 'f2user@example.test';
+    const password = 'Password123';
+    const nextPassword = 'NewPassword456';
+
+    await request(app).post('/auth/register').send({ email, password }).expect(201);
+
+    const deviceA = request.agent(app);
+    const deviceB = request.agent(app);
+    const loginA = await deviceA.post('/auth/login').send({ email, password }).expect(200);
+    await deviceB.post('/auth/login').send({ email, password }).expect(200);
+
+    await deviceA
+      .patch('/auth/me')
+      .set('Authorization', `Bearer ${loginA.body.token}`)
+      .send({ currentPassword: password, newPassword: nextPassword })
+      .expect(200);
+
+    // Other device's refresh token must be revoked.
+    await deviceB.post('/auth/refresh').expect(401);
+    // Device that changed the password gets a fresh valid refresh cookie.
+    await deviceA.post('/auth/refresh').expect(200);
+  });
+
+  it('F3: throttles repeated wrong login attempts per account', async () => {
+    const app = createApp({ enableRateLimit: false });
+    const email = 'f3user@example.test';
+    const password = 'Password123';
+
+    await request(app).post('/auth/register').send({ email, password }).expect(201);
+
+    for (let i = 0; i < 5; i++) {
+      await request(app).post('/auth/login').send({ email, password: 'WrongPassword1' }).expect(401);
+    }
+
+    // Even the correct password is temporarily locked out after 5 failures.
+    await request(app).post('/auth/login').send({ email, password }).expect(429);
   });
 });
