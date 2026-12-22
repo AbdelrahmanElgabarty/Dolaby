@@ -36,20 +36,22 @@ export function AppHeader() {
         <div className="flex min-w-0 items-center gap-2.5">
           <BrandMark size={30} />
           <div className="min-w-0">
-            <h1 className="truncate text-[17px] font-semibold leading-tight tracking-tight text-[var(--ink-primary)]">
-              {pageTitle}
-            </h1>
-            {!isOnline ? (
-              <p className="flex items-center gap-1 text-[11px] font-medium text-[var(--accent-amber)]">
-                <CloudOff className="h-3 w-3 shrink-0" />
-                <span className="truncate">{t('common.offline')}</span>
-              </p>
-            ) : isSyncing ? (
-              <p className="flex items-center gap-1 text-[11px] font-medium text-[var(--ink-tertiary)]">
-                <RefreshCw className="h-2.5 w-2.5 animate-spin shrink-0" />
-                <span>{t('common.syncing')}</span>
-              </p>
-            ) : null}
+            <div className="flex items-center gap-2">
+              <h1 className="truncate text-[17px] font-semibold leading-tight tracking-tight text-[var(--ink-primary)]">
+                {pageTitle}
+              </h1>
+              {!isOnline ? (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--accent-amber-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-amber)]">
+                  <CloudOff className="h-3 w-3 shrink-0" />
+                  <span>{t('common.offline')}</span>
+                </span>
+              ) : isSyncing ? (
+                <RefreshCw
+                  className="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--ink-tertiary)]"
+                  aria-label={t('common.syncing')}
+                />
+              ) : null}
+            </div>
           </div>
         </div>
 
