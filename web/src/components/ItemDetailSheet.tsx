@@ -24,7 +24,6 @@ import {
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { cn } from '../lib/cn';
 import { ApiError } from '../lib/api';
-import { removeImageBackground } from '../lib/backgroundRemoval';
 import { parseSelectedSeasons, toggleSeasonSelection } from '../lib/colorDetect';
 import {
   getColorHex,
@@ -177,12 +176,10 @@ export function ItemInspectorPanel({
     setUploadingPhoto(true);
     try {
       const compressed = await compressAndStripImage(file);
-      // Free ($0) on-device AI background removal so replaced photos get clean studio cutouts too.
-      const cutOutBlob = await removeImageBackground(compressed.blob);
-      const uploadBlob = cutOutBlob ?? compressed.blob;
-      const uploadExt = cutOutBlob ? 'png' : compressed.extension;
-      const filename = buildUploadFileName(file.name, uploadExt);
-      const uploaded = await uploadItemPhoto(item.id, uploadBlob, filename, cutOutBlob ? compressed.blob : undefined);
+      // Upload immediately after fast EXIF strip & resize — cloud /redraw handles the Zara flat-lay
+      // without blocking the user on a multi-megabyte on-device WASM download.
+      const filename = buildUploadFileName(file.name, compressed.extension);
+      const uploaded = await uploadItemPhoto(item.id, compressed.blob, filename);
       URL.revokeObjectURL(compressed.previewUrl);
 
       if (uploaded.photoStatus === 'processing') {

@@ -15,7 +15,6 @@ import { toast } from 'sonner';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { cn } from '../lib/cn';
 import { ApiError } from '../lib/api';
-import { removeImageBackground } from '../lib/backgroundRemoval';
 import {
   detectDominantColorName,
   parseSelectedSeasons,
@@ -147,13 +146,13 @@ export function SnapOnboardingSheet() {
         quality: 0.84,
       });
 
-      // Free ($0) on-device AI background removal: strips messy rooms, chairs, and rugs.
-      const cutOutBlob = await removeImageBackground(compressed.blob);
-      const uploadBlob = cutOutBlob ?? compressed.blob;
-      const uploadExt = cutOutBlob ? 'png' : compressed.extension;
-      const uploadPreview = cutOutBlob ? URL.createObjectURL(cutOutBlob) : compressed.previewUrl;
+      // Upload immediately after fast EXIF strip & resize — cloud /redraw handles the Zara flat-lay
+      // without blocking the user on a multi-megabyte on-device WASM download.
+      const uploadBlob = compressed.blob;
+      const uploadExt = compressed.extension;
+      const uploadPreview = compressed.previewUrl;
 
-      // Detect garment color from the cutout itself (not the room background!).
+      // Instant client-side color detection while the user fills in optional fields.
       const detectedColor = await detectDominantColorName(uploadBlob);
 
       patchDraft(localId, (d) => ({
@@ -163,7 +162,6 @@ export function SnapOnboardingSheet() {
         stage: 'uploading',
       }));
       URL.revokeObjectURL(initialPreview);
-      if (cutOutBlob) URL.revokeObjectURL(compressed.previewUrl);
 
       // Placeholder tags allow Gemini auto-tagger on backend worker to populate real fields.
       const created = await createItem({
@@ -177,7 +175,7 @@ export function SnapOnboardingSheet() {
       patchDraft(localId, (d) => ({ ...d, itemId: created.id }));
 
       const filename = buildUploadFileName(file.name, uploadExt);
-      const uploaded = await uploadItemPhoto(created.id, uploadBlob, filename, cutOutBlob ? compressed.blob : undefined);
+      const uploaded = await uploadItemPhoto(created.id, uploadBlob, filename);
 
       patchDraft(localId, (d) => ({
         ...d,
