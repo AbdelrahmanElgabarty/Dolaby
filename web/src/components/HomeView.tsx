@@ -1,5 +1,4 @@
 import { Camera, Grid2x2, Plus, Sparkles, TrendingUp } from 'lucide-react';
-import { translateDynamic } from '../lib/i18n';
 import { useAuthStore } from '../store/useAuthStore';
 import { useUiStore } from '../store/useUiStore';
 import { useWardrobeStore } from '../store/useWardrobeStore';
@@ -12,7 +11,6 @@ export function HomeView() {
   const dirtyCount = items.filter((item) => item.status === 'dirty').length;
   const cleanCount = items.length - dirtyCount;
   const wearsThisWeek = wearStats?.weeklySummary?.totalWears ?? 0;
-  const topUnlock = gaps?.outfitUnlocks.recommendations?.[0] ?? null;
 
   const firstName = (user?.name || '').trim().split(/\s+/)[0];
   const greeting =
@@ -131,8 +129,8 @@ export function HomeView() {
         </button>
       </div>
 
-      {/* Spotlight Card: Top Gap Suggestion or Starter Prompt */}
-      {topUnlock ? (
+      {/* Optional Gap Finder entry point (never auto-suggests a piece) */}
+      {items.length > 0 ? (
         <button
           type="button"
           onClick={() => setActiveTab('insights')}
@@ -143,18 +141,15 @@ export function HomeView() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--accent-warm)]">
-              {lang === 'ar-EG' ? 'أذكى إضافة لدولابك' : lang === 'ar' ? 'أفضل إضافة لخزانتك' : 'Smartest next piece'}
+              {lang === 'ar-EG' ? 'اختياري' : 'Optional'}
             </p>
             <p className="mt-0.5 text-[14px] font-semibold text-[var(--ink-primary)]">
-              {translateDynamic(lang, 'color', topUnlock.color)}{' '}
-              {translateDynamic(lang, 'cat', topUnlock.category)}
+              {lang === 'ar-EG' ? 'عايز اقتراح لقطعة جديدة؟' : 'Want a next-piece suggestion?'}
             </p>
             <p className="mt-0.5 text-[12px] text-[var(--ink-secondary)]">
               {lang === 'ar-EG'
-                ? `هتفتحلك +${topUnlock.unlockedCount} أوتفتس جديدة.`
-                : lang === 'ar'
-                  ? `تفتح لك +${topUnlock.unlockedCount} إطلالات جديدة.`
-                  : `Unlocks +${topUnlock.unlockedCount} new outfits from pieces you own.`}
+                ? 'افتح الإحصائيات لو حابب تولّد اقتراحات تناسب دولابك.'
+                : 'Open Insights anytime to generate suggestions on demand.'}
             </p>
           </div>
           <TrendingUp className="mt-1 h-4 w-4 shrink-0 text-[var(--ink-tertiary)]" />

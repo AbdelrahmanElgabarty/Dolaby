@@ -158,6 +158,7 @@ export function InsightsView() {
   const summary = gaps?.ownership.summary;
   const colorBalance = gaps?.ownership.colorBalance;
   const unlocks = gaps?.outfitUnlocks.recommendations ?? [];
+  const [showSuggestions, setShowSuggestions] = useState(false);
   const cpwBest = gaps?.ownership.costPerWear.bestValue ?? [];
   const cpwHigh = gaps?.ownership.costPerWear.highestUnamortized ?? [];
   const unwornAlerts = gaps?.ownership.unwornAlerts ?? [];
@@ -268,14 +269,41 @@ export function InsightsView() {
               <span>{t('insights.unlocksTitle')}</span>
             </h3>
             <p className="text-[12px] text-[var(--ink-secondary)]">
-              {gaps
+              {showSuggestions && gaps
                 ? t('insights.unlockBaseline', { count: gaps.outfitUnlocks.baselineOutfitCount })
-                : t('insights.unlocksSubtitle')}
+                : lang === 'ar-EG'
+                  ? 'اختياري — دوس لو عايز تطلّع اقتراحات لدولابك.'
+                  : 'Optional — generate ideas only when you want them.'}
             </p>
           </div>
+          {showSuggestions && (
+            <button
+              type="button"
+              onClick={() => setShowSuggestions(false)}
+              className="shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1 text-[11px] font-semibold text-[var(--ink-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+            >
+              {lang === 'ar-EG' ? 'إخفاء' : 'Hide'}
+            </button>
+          )}
         </div>
 
-        {unlocks.length === 0 ? (
+        {!showSuggestions ? (
+          <div className="flex flex-col items-center gap-3 rounded-2xl bg-[var(--bg-canvas)] px-4 py-6 text-center">
+            <p className="max-w-xs text-[13px] text-[var(--ink-secondary)]">
+              {lang === 'ar-EG'
+                ? 'مش بنعرض اقتراحات تلقائي — دوس هنا لو حابب تجرّب تطلّع أفكار لقطع جديدة.'
+                : 'No automatic suggestions. Tap below if you want to generate ideas for your closet.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowSuggestions(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-4 py-2 text-[12px] font-semibold text-[var(--accent-ink)] transition active:scale-95"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{lang === 'ar-EG' ? 'اقترحلي قطع' : 'Generate suggestions'}</span>
+            </button>
+          </div>
+        ) : unlocks.length === 0 ? (
           <p className="rounded-2xl bg-[var(--bg-canvas)] px-4 py-5 text-center text-[13px] text-[var(--ink-secondary)]">
             {t('insights.unlockEmpty')}
           </p>
